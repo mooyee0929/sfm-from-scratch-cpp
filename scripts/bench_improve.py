@@ -113,6 +113,20 @@ for _k in (10, 20):
 # Learned front-end (ALIKED + LightGlue on the GPU, python -m sfm_py.learned).
 add_config("aliked_lg", "aliked_lg_feats", [], "ALIKED + LightGlue features, default mapper")
 add_config("aliked_lg_best", "aliked_lg_feats", BEST, "ALIKED + LightGlue features, best mapper")
+# ALIKED and LightGlue are not rotation invariant; ETH3D has images shot with the camera
+# rotated by 90-180 degrees. Test-time rotation (--rotations) matches those pairs too.
+add_config("aliked_lg_rot", "aliked_lg_rot_feats", [], "ALIKED + LightGlue with test-time rotation, default mapper")
+add_config("aliked_lg_rot_best", "aliked_lg_rot_feats", BEST,
+           "ALIKED + LightGlue with test-time rotation, best mapper")
+# Closing the front-end gap to COLMAP: its SIFT implementation and its matching rule.
+for _name, _fe, _note in [
+        ("sift_angular", ["--matcher", "blas_angular"], "OpenCV SIFT, COLMAP's angular ratio test + 0.7 rad cap"),
+        ("sift_pycolmap", ["--matcher", "blas", "--extractor", "pycolmap"], "COLMAP's SIFT (pycolmap), our matcher"),
+        ("sift_pycolmap_angular", ["--matcher", "blas_angular", "--extractor", "pycolmap"],
+         "COLMAP's SIFT (pycolmap) + COLMAP's angular ratio test")]:
+    CONFIGS[_name] = dict(frontend=_fe, mapper=[], note=_note)
+add_config("sift_pycolmap_angular_best", "sift_pycolmap_angular", BEST,
+           "COLMAP's SIFT + angular ratio test, best mapper")
 
 # The full BEST combination scored below Cauchy alone, so smaller combinations are run too.
 CAUCHY_FAST = opts("ba_cauchy=1", "local_ba_iterations=10")
