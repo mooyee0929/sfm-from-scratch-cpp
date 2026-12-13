@@ -1,6 +1,6 @@
 """Render a rotating GIF of a COLMAP text model: sparse points + camera frusta.
 
-  python scripts/render_gif.py work/eth3d/terrace/ours -o docs/terrace.gif
+  python scripts/render_gif.py work/eth3d/terrace/ours -o assets/terrace.gif
 """
 
 from __future__ import annotations
