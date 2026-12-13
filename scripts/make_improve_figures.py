@@ -98,7 +98,7 @@ def summary(name: str) -> dict:
     out["hardware"] = ("8 CPU threads + V100 (π³)" if out["pi3"] else
                        "8 CPU threads + V100 (features)" if any(f.get("gpu") for f in fe0) else
                        "8 CPU threads")
-    if name == "colmap":
+    if name == "colmap" or name.startswith("colmap_r"):
         out["extract"] = sum(r["extract_seconds"] for r in run)
         out["match"] = sum(r["match_seconds"] for r in run)
         out["mapper"] = sum(r["mapper_seconds"] for r in run)
@@ -157,11 +157,21 @@ def stage_chart(rows: list[tuple[str, str]], out: Path) -> None:
 def speed_accuracy_chart(points: list[tuple[str, str, str]], out: Path) -> None:
     """End-to-end time vs mean AUC@5; one marker per pipeline, labelled directly."""
     fig, ax = plt.subplots(figsize=(7.5, 4.4), dpi=150)
+    have = {p.stem for p in RES.glob("*.json")}
     for name, label, color in points:
         s = summary(name)
-        ax.scatter(s["wall"] / 60, s["auc5"], s=70, color=color, edgecolor="white", linewidth=2, zorder=3)
-        ax.annotate(label, (s["wall"] / 60, s["auc5"]), xytext=(7, 4), textcoords="offset points",
-                    fontsize=8.5, color=TEXT)
+        x, y = s["wall"] / 60, s["auc5"]
+        reps = [n for n in ("colmap", "colmap_r2", "colmap_r3") if n in have]
+        if name == "colmap" and len(reps) > 1:
+            # COLMAP is not deterministic: mean of the repeated runs, bar = min to max.
+            runs = [summary(n) for n in reps]
+            x = np.mean([r["wall"] for r in runs]) / 60
+            a = [r["auc5"] for r in runs]
+            y = float(np.mean(a))
+            ax.vlines(x, min(a), max(a), color=color, lw=2, zorder=2)
+            label = f"{label} (mean of {len(reps)} runs, bar: min–max)"
+        ax.scatter(x, y, s=70, color=color, edgecolor="white", linewidth=2, zorder=3)
+        ax.annotate(label, (x, y), xytext=(7, 4), textcoords="offset points", fontsize=8.5, color=TEXT)
     fam = [(OURS, "our incremental SfM"), (SLOTS[2], "hybrid (π³ init)"), (SLOTS[3], "learned features"),
            (COLMAP, "COLMAP")]
     used = {c for _, _, c in points}
