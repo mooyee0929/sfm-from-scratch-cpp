@@ -263,14 +263,17 @@ def main() -> None:
         ("best", "+ all helpful mapper options"),
         ("final", "final: retrieval + Cauchy + 10 local BA it."), ("hybrid_pi3", "hybrid: π³ init + global BA"),
         ("hybrid_best", "hybrid, fast + all options"), ("hybrid_cauchy", "hybrid, fast + Cauchy"),
-        ("hybrid_final", "hybrid final: retrieval + π³ + Cauchy"), ("aliked_lg", "ALIKED+LightGlue (V100)"),
-        ("aliked_lg_best", "ALIKED+LightGlue + best mapper"), ("colmap_feats", "our mapper on COLMAP features"),
+        ("hybrid_final", "hybrid final: retrieval + π³ + Cauchy"), ("aliked_lg", "ALIKED+LightGlue, upright only"),
+        ("aliked_lg_rot", "ALIKED+LightGlue + test-time rotation"),
+        ("aliked_lg_rot_best", "ALIKED+LightGlue rot. + best mapper"),
+        ("colmap_feats", "our mapper on COLMAP features"),
         ("colmap_feats_best", "best mapper on COLMAP features"), ("colmap", "COLMAP 4")] if n in have]
     stage_rows = [(n, l) for n, l in pipelines if n in ("baseline", "blas", "final", "colmap")]
     stage_chart(stage_rows, ASSETS / "improve_stages.png")
     pts = [(n, l, COLMAP if n == "colmap" else (SLOTS[2] if "hybrid" in n else
                                                SLOTS[3] if "aliked" in n else OURS))
-           for n, l in pipelines if n not in ("colmap_feats", "colmap_feats_best")]
+           for n, l in pipelines
+           if n in ("baseline", "blas", "final", "hybrid_best", "hybrid_final", "aliked_lg_rot", "colmap")]
     speed_accuracy_chart(pts, ASSETS / "improve_speed_accuracy.png")
     abl = [(n, l) for n, l in ABLATIONS if n in have]
     ablation_chart(abl, ASSETS / "improve_ablations.png")
@@ -279,6 +282,16 @@ def main() -> None:
           "ALIKED+LightGlue and π³ times are on one V100 and are part of the totals.", "",
           table(pipelines), "", "## One change at a time (mapper only, on the BLAS-matcher features)", "",
           table([("blas", "default mapper")] + abl)]
+    fe = [(n, l) for n, l in [
+        ("blas", "OpenCV SIFT, our matcher (default)"), ("sift_c013", "OpenCV SIFT, lower contrast threshold"),
+        ("sift_angular", "OpenCV SIFT, COLMAP's angular ratio test"),
+        ("sift_pycolmap", "COLMAP's SIFT, our matcher"),
+        ("sift_pycolmap_angular", "COLMAP's SIFT, angular ratio test"),
+        ("sift_pycolmap_angular_best", "COLMAP's SIFT, angular ratio test, best mapper"),
+        ("colmap_feats", "COLMAP's keypoints and matches, our default mapper (time: mapper only)"),
+        ("colmap_feats_best", "COLMAP's keypoints and matches, best mapper (time: mapper only)"),
+        ("colmap", "COLMAP end to end")] if n in have]
+    md += ["", "## Where the accuracy gap to COLMAP is (front-end attribution)", "", table(fe)]
     reps = [n for n in ("colmap", "colmap_r2", "colmap_r3") if n in have]
     if len(reps) > 1:
         md += ["", "## COLMAP run-to-run spread", "", colmap_spread(reps)]
