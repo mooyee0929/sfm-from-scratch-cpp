@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <iterator>
+#include <map>
 #include <numeric>
 #include <set>
 #include <unordered_map>
@@ -53,7 +54,11 @@ class Mapper {
  public:
   Mapper(const FeatureDatabase& db, const IncrementalOptions& opts) : db_(db), opts_(opts) {}
 
-  Reconstruction run(IncrementalStats* stats);
+  // init_poses: image name -> pose. Empty: incremental mapping from an
+  // initial pair. Otherwise every listed image starts registered at its pose
+  // (e.g. from a feed-forward model) and the model is built by triangulation
+  // and global BA with a shrinking outlier threshold.
+  Reconstruction run(IncrementalStats* stats, const std::map<std::string, SE3>& init_poses = {});
 
  private:
   int image_id(int idx) const { return idx + 1; }
@@ -85,7 +90,9 @@ class Mapper {
   void finalize_colors();
 
   const FeatureDatabase& db_;
-  const IncrementalOptions& opts_;
+  bool from_poses(const std::map<std::string, SE3>& init_poses);
+  void final_refinement();
+  IncrementalOptions opts_;  // a copy: from_poses changes the outlier threshold
   Reconstruction rec_;
   std::vector<VerifiedPair> pairs_;
   std::vector<std::vector<int>> kp_track_;               // image idx -> kp -> track
@@ -666,7 +673,74 @@ double Mapper::search_focal(const std::vector<Intrinsics>& Ks) {
   return factors[best];
 }
 
-Reconstruction Mapper::run(IncrementalStats* stats) {
+void Mapper::final_refinement() {
+  for (int r = 0; r < opts_.final_refinements; ++r) {
+    const size_t before = rec_.num_observations();
+    global_ba(opts_.global_ba_iterations);
+    const size_t after = rec_.num_observations();
+    const double change = before ? std::abs(static_cast<double>(after) - before) / before : 1.0;
+    if (opts_.final_change_ratio > 0 && r >= 1 && change < opts_.final_change_ratio) break;
+  }
+}
+
+bool Mapper::from_poses(const std::map<std::string, SE3>& init_poses) {
+  const auto t_init = Clock::now();
+  const double nested0 = st_.seconds_global_ba + st_.seconds_filter + st_.seconds_triangulate;
+  const int n = static_cast<int>(db_.images.size());
+  std::vector<int> reg;
+  for (int idx = 0; idx < n; ++idx) {
+    auto it = init_poses.find(db_.images[idx].name);
+    if (it == init_poses.end()) continue;
+    image(idx).pose = it->second;
+    image(idx).registered = true;
+    reg.push_back(idx);
+  }
+  if (reg.size() < 2) return false;
+  // Gauge: hold the first image; fix the scale on the image farthest from it.
+  init_i_ = reg.front();
+  init_j_ = reg[1];
+  double far = -1.0;
+  for (int idx : reg) {
+    const double d = (image(idx).pose.center() - image(init_i_).pose.center()).norm();
+    if (idx != init_i_ && d > far) {
+      far = d;
+      init_j_ = idx;
+    }
+  }
+  st_.init_i = init_i_;
+  st_.init_j = init_j_;
+  st_.seconds_init += seconds_since(t_init) -
+                      (st_.seconds_global_ba + st_.seconds_filter + st_.seconds_triangulate - nested0);
+  // Shrinking outlier threshold: the initial poses are a few degrees off, so the
+  // first triangulation needs a wide gate.
+  const double final_thr = opts_.max_reproj_error_px;
+  for (const double mult : {16.0, 8.0, 4.0, 2.0, 1.0}) {
+    opts_.max_reproj_error_px = mult * final_thr;
+    for (int idx : reg) triangulate_image(idx);
+    global_ba(opts_.global_ba_iterations);
+    log("from poses: threshold %.1f px, %zu points\n", opts_.max_reproj_error_px, rec_.points.size());
+  }
+  opts_.max_reproj_error_px = final_thr;
+  // Images that ended up with too little support are unregistered and handed
+  // to PnP registration like any image without an initial pose.
+  int dropped = 0;
+  for (int idx : reg) {
+    int obs = 0;
+    for (int pid : image(idx).point3d) obs += pid >= 0;
+    if (obs >= opts_.pnp_min_inliers || idx == init_i_ || idx == init_j_) continue;
+    for (size_t kp = 0; kp < image(idx).point3d.size(); ++kp)
+      if (image(idx).point3d[kp] >= 0) rec_.delete_observation(image_id(idx), static_cast<int>(kp));
+    image(idx).registered = false;
+    ++dropped;
+  }
+  for (int& tp : track_point_)
+    if (tp >= 0 && !rec_.points.count(tp)) tp = -1;
+  if (dropped > 0) log("from poses: %d images dropped for re-registration\n", dropped);
+  last_global_size_ = rec_.num_registered();
+  return true;
+}
+
+Reconstruction Mapper::run(IncrementalStats* stats, const std::map<std::string, SE3>& init_poses) {
   const auto t0 = Clock::now();
   const int n = static_cast<int>(db_.images.size());
   st_.num_images = n;
@@ -735,17 +809,10 @@ Reconstruction Mapper::run(IncrementalStats* stats) {
   st_.seconds_tracks = seconds_since(tt);
   log("%d tracks\n", num_tracks);
 
-  if (initialize()) {
+  if (init_poses.empty() ? initialize() : from_poses(init_poses)) {
     while (register_next_image()) {
     }
-    // Final global BA + filtering rounds.
-    for (int r = 0; r < opts_.final_refinements; ++r) {
-      const size_t before = rec_.num_observations();
-      global_ba(opts_.global_ba_iterations);
-      const size_t after = rec_.num_observations();
-      const double change = before ? std::abs(static_cast<double>(after) - before) / before : 1.0;
-      if (opts_.final_change_ratio > 0 && r >= 1 && change < opts_.final_change_ratio) break;
-    }
+    final_refinement();
   } else {
     log("initialization failed\n");
   }
@@ -884,6 +951,13 @@ Reconstruction incremental_sfm(const FeatureDatabase& db, const IncrementalOptio
                                IncrementalStats* stats) {
   Mapper m(db, opts);
   return m.run(stats);
+}
+
+Reconstruction refine_from_poses(const FeatureDatabase& db,
+                                 const std::map<std::string, SE3>& init_poses,
+                                 const IncrementalOptions& opts, IncrementalStats* stats) {
+  Mapper m(db, opts);
+  return m.run(stats, init_poses);
 }
 
 }  // namespace sfm

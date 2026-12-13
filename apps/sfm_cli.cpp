@@ -6,8 +6,11 @@
 //                   [--frontend-arg ARG]... [--opt NAME=VALUE]...
 //       Runs the Python SIFT front-end (python -m sfm_py.frontend), then the
 //       C++ incremental mapper; writes a COLMAP text model + stats.json.
-//   sfm map <features.bin> -o <model_dir> [--refine-intrinsics] [--threads N] [--quiet]
-//       Mapper only, on an existing feature file.
+//   sfm map <features.bin> -o <model_dir> [--init-poses DIR] [--refine-intrinsics] [--threads N]
+//           [--quiet] [--opt NAME=VALUE]...
+//       Mapper only, on an existing feature file. With --init-poses DIR (a COLMAP
+//       text model), every image of DIR starts at its pose and the model is
+//       refined globally instead of grown incrementally.
 //
 // --frontend-arg passes one argument through to the Python front-end (e.g.
 // --frontend-arg --matcher --frontend-arg bf). --opt sets one field of
@@ -92,8 +95,8 @@ int usage() {
                "                  [--num-features N] [--focal-px F] [--refine-intrinsics]\n"
                "                  [--no-focal-search] [--threads N] [--quiet]\n"
                "                  [--frontend-arg ARG]... [--opt NAME=VALUE]...\n"
-               "  sfm map <features.bin> -o <model_dir> [--refine-intrinsics] [--threads N] "
-               "[--quiet]\n");
+               "  sfm map <features.bin> -o <model_dir> [--init-poses DIR] [--refine-intrinsics]\n"
+               "          [--threads N] [--quiet] [--opt NAME=VALUE]...\n");
   return 1;
 }
 
@@ -134,7 +137,7 @@ int main(int argc, char** argv) {
   if (argc < 3) return usage();
   const std::string cmd = argv[1];
   const std::string input = argv[2];
-  std::string out_dir, calibration, focal_px, frontend_args;
+  std::string out_dir, calibration, focal_px, frontend_args, init_poses_dir;
   int max_size = 1600, num_features = 12000;
   IncrementalOptions opts;
   for (int i = 3; i < argc; ++i) {
@@ -155,6 +158,7 @@ int main(int argc, char** argv) {
     else if (a == "--refine-intrinsics") opts.refine_intrinsics = true;
     else if (a == "--threads") opts.num_threads = std::stoi(next());
     else if (a == "--quiet") opts.verbose = false;
+    else if (a == "--init-poses") init_poses_dir = next();
     else if (a == "--frontend-arg") frontend_args += " " + shell_quote(next());
     else if (a == "--opt") {
       const std::string kv = next();
@@ -195,7 +199,14 @@ int main(int argc, char** argv) {
 
   const FeatureDatabase db = read_features(features);
   IncrementalStats stats;
-  const Reconstruction rec = incremental_sfm(db, opts, &stats);
+  Reconstruction rec;
+  if (init_poses_dir.empty()) {
+    rec = incremental_sfm(db, opts, &stats);
+  } else {
+    std::map<std::string, SE3> poses;
+    for (const auto& [id, im] : read_colmap_text(init_poses_dir).images) poses[im.name] = im.pose;
+    rec = refine_from_poses(db, poses, opts, &stats);
+  }
   write_colmap_text(rec, out_dir);
   write_stats(stats, (fs::path(out_dir) / "stats.json").string(), frontend_seconds);
   std::printf("registered %d / %d images, %d points, mean reprojection error %.3f px\n",

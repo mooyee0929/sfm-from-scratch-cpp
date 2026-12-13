@@ -30,6 +30,7 @@ sys.path.insert(0, str(ROOT / "python"))
 
 from eval_eth3d import evaluate, run_colmap  # noqa: E402
 
+SFM_BIN = os.environ.get("SFM_BIN", str(ROOT / "build" / "sfm"))
 SCRATCH_DATA = Path("/scratch/cse584f26_class_root/cse584f26_class/fsyang/eth3d")
 
 # name -> dict(frontend=[args] | reuse=<config>, mapper=[--opt key=value ...], note=str)
@@ -42,8 +43,47 @@ CONFIGS: dict[str, dict] = {
 }
 
 
-def add_config(name: str, reuse: str, mapper: list[str], note: str) -> None:
+def add_config(name: str, reuse: str, mapper: list[str], note: str, init: str | None = None) -> None:
     CONFIGS[name] = dict(reuse=reuse, mapper=mapper, note=note)
+    if init:
+        CONFIGS[name]["init"] = init
+
+
+def opts(*kv: str) -> list[str]:
+    out = []
+    for x in kv:
+        out += ["--opt", x]
+    return out
+
+
+# Mapper-only ablations on the SIFT (blas) features: one change at a time.
+for _name, _o, _note in [
+    ("msac", ["ransac_msac=1"], "MSAC scoring in two-view RANSAC"),
+    ("lo", ["ransac_lo=1"], "LO-RANSAC in two-view RANSAC"),
+    ("msac_lo", ["ransac_msac=1", "ransac_lo=1"], "MSAC + LO-RANSAC"),
+    ("complete", ["complete_tracks=1"], "track completion"),
+    ("merge", ["merge_tracks=1"], "track merging"),
+    ("complete_merge", ["complete_tracks=1", "merge_tracks=1"], "track completion + merging"),
+    ("tri1", ["tri_min_angle_deg=1.0"], "min triangulation angle 1.0 deg (default 1.5)"),
+    ("tri2", ["tri_min_angle_deg=2.0"], "min triangulation angle 2.0 deg"),
+    ("tri3", ["tri_min_angle_deg=3.0"], "min triangulation angle 3.0 deg"),
+    ("loss_none", ["ba_huber_px=0"], "plain least squares in BA (default Huber 2 px)"),
+    ("loss_huber1", ["ba_huber_px=1"], "Huber 1 px"),
+    ("loss_cauchy", ["ba_cauchy=1"], "Cauchy, scale 2 px"),
+    ("gba105", ["global_ba_growth=1.05"], "global BA when the model grew 5% (default 15%)"),
+    ("gba130", ["global_ba_growth=1.3"], "global BA when the model grew 30%"),
+    ("gba150", ["global_ba_growth=1.5"], "global BA when the model grew 50%"),
+    ("lba5", ["local_ba_images=5"], "local BA over 5 images (default 8)"),
+    ("lba12", ["local_ba_images=12"], "local BA over 12 images"),
+    ("refine5", ["final_refinements=5", "final_change_ratio=0.001"],
+     "up to 5 final global BA rounds, stop at <0.1% change (default exactly 2)"),
+]:
+    add_config(_name, "blas", opts(*_o), _note)
+
+# Hybrid: start from π³ poses (scripts/feedforward_poses.py), refine globally.
+add_config("hybrid_pi3", "blas", [], "π³ poses -> triangulate all tracks -> global BA", init="pi3_poses")
+# Learned front-end (ALIKED + LightGlue on the GPU, python -m sfm_py.learned).
+add_config("aliked_lg", "aliked_lg_feats", [], "ALIKED + LightGlue features, default mapper")
 
 
 def git_commit() -> str:
@@ -66,11 +106,13 @@ def run_config(name: str, scene_dir: Path, work: Path, threads: int) -> dict:
         feats = work / scene_dir.name / cfg["reuse"] / "features.bin"
         if not feats.exists():
             raise FileNotFoundError(f"{feats}: run config {cfg['reuse']} first")
-        cmd = [str(ROOT / "build" / "sfm"), "map", str(feats), "-o", str(out)]
+        cmd = [SFM_BIN, "map", str(feats), "-o", str(out)]
+        if cfg.get("init"):
+            cmd += ["--init-poses", str(work / scene_dir.name / cfg["init"])]
         frontend_stats = json.loads(feats.with_suffix(".json").read_text())
         frontend_stats["reused_from"] = cfg["reuse"]
     else:
-        cmd = [str(ROOT / "build" / "sfm"), "reconstruct", str(scene_dir / "images"), "-o", str(out),
+        cmd = [SFM_BIN, "reconstruct", str(scene_dir / "images"), "-o", str(out),
                "--calibration", str(calib)]
         for a in cfg["frontend"]:
             cmd += ["--frontend-arg", a]

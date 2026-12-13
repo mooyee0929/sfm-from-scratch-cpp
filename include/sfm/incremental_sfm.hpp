@@ -4,6 +4,7 @@
 #pragma once
 
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -104,6 +105,15 @@ struct IncrementalStats {
 // database index + 1; camera ids follow FeatureImage::camera_group + 1.
 Reconstruction incremental_sfm(const FeatureDatabase& db, const IncrementalOptions& opts,
                                IncrementalStats* stats = nullptr);
+
+// Global variant from given poses (image name -> world-to-camera pose, any
+// scale), e.g. from a feed-forward model: triangulate every track and run
+// global BA with an outlier threshold that shrinks from 16x to 1x
+// max_reproj_error_px; images left with too little support, and images
+// without a pose, go through PnP registration as in incremental_sfm.
+Reconstruction refine_from_poses(const FeatureDatabase& db,
+                                 const std::map<std::string, SE3>& init_poses,
+                                 const IncrementalOptions& opts, IncrementalStats* stats = nullptr);
 
 // Individual stages, exposed for testing.
 std::vector<VerifiedPair> verify_pairs(const FeatureDatabase& db,
