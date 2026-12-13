@@ -98,6 +98,7 @@ def main() -> None:
     ap.add_argument("--work", type=Path, required=True)
     ap.add_argument("--scenes", nargs="+", required=True)
     ap.add_argument("--width", type=int, default=518)
+    ap.add_argument("--out-name", default="pi3_poses", help="output dir name under WORK/<scene>")
     args = ap.parse_args()
 
     import torch
@@ -109,7 +110,7 @@ def main() -> None:
     model_load = time.perf_counter() - t0
     for s in args.scenes:
         sd = args.data / s
-        out = args.work / s / "pi3_poses"
+        out = args.work / s / args.out_name
         stats = run_scene(model, sd / "images", sd / "dslr_calibration_undistorted", out, args.width)
         stats["model_load_seconds"] = model_load  # once per process, not per scene
         (out / "pi3_stats.json").write_text(json.dumps(stats, indent=2))

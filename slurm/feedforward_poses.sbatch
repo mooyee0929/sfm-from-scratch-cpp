@@ -19,4 +19,4 @@ WORK=${SFM_WORK:-/scratch/cse584f26_class_root/cse584f26_class/fsyang/sfm_improv
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 scenes=("$@")
 [ ${#scenes[@]} -eq 0 ] && scenes=($(ls "$DATA" | grep -v '\.'))
-python scripts/feedforward_poses.py --data "$DATA" --work "$WORK" --scenes "${scenes[@]}"
+python scripts/feedforward_poses.py --data "$DATA" --work "$WORK" --scenes "${scenes[@]}" --out-name "${PI3_OUT:-pi3_poses}"

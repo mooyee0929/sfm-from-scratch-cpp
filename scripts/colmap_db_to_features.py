@@ -4,7 +4,7 @@ Diagnostic for the accuracy gap to COLMAP: running our mapper on COLMAP's own
 front-end output separates the front-end's share of the gap from the mapper's.
 
   python scripts/colmap_db_to_features.py --db WORK/scene/colmap/database.db \
-      --calibration DATA/scene/dslr_calibration_undistorted -o WORK/scene/colmap_feats/features.bin
+      --calibration DATA/scene/dslr_calibration_undistorted -o WORK/scene/colmap_db_feats/features.bin
 
 Keypoints are mapped into the image our SIFT front-end would use (longest side
 max_size, pixel-corner origin as in COLMAP), and pixels are made square the

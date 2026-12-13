@@ -44,6 +44,8 @@ CONFIGS: dict[str, dict] = {
 
 
 def add_config(name: str, reuse: str, mapper: list[str], note: str, init: str | None = None) -> None:
+    # run_config clears WORK/<scene>/<name>, so a reused feature dir must have another name
+    assert name != reuse, f"config {name} would delete the features it reuses"
     CONFIGS[name] = dict(reuse=reuse, mapper=mapper, note=note)
     if init:
         CONFIGS[name]["init"] = init
@@ -96,8 +98,8 @@ add_config("hybrid_best", "blas", opts("hybrid_rounds=3", "hybrid_round_iteratio
            "fast hybrid with the best mapper options", init="pi3_poses")
 # Front-end attribution: our mapper on COLMAP's SIFT keypoints and raw matches
 # (scripts/colmap_db_to_features.py).
-add_config("colmap_feats", "colmap_feats", [], "COLMAP keypoints + raw matches, our default mapper")
-add_config("colmap_feats_best", "colmap_feats", BEST, "COLMAP keypoints + raw matches, best mapper")
+add_config("colmap_feats", "colmap_db_feats", [], "COLMAP keypoints + raw matches, our default mapper")
+add_config("colmap_feats_best", "colmap_db_feats", BEST, "COLMAP keypoints + raw matches, best mapper")
 # Front-end variants (end-to-end runs).
 CONFIGS["sift_c013"] = dict(frontend=["--matcher", "blas", "--contrast-threshold", "0.0133"], mapper=[],
                             note="SIFT contrast threshold 0.0133 (more keypoints), default mapper")
@@ -108,6 +110,18 @@ for _k in (10, 20):
 # Learned front-end (ALIKED + LightGlue on the GPU, python -m sfm_py.learned).
 add_config("aliked_lg", "aliked_lg_feats", [], "ALIKED + LightGlue features, default mapper")
 add_config("aliked_lg_best", "aliked_lg_feats", BEST, "ALIKED + LightGlue features, best mapper")
+
+# The full BEST combination scored below Cauchy alone, so smaller combinations are run too.
+CAUCHY_FAST = opts("ba_cauchy=1", "local_ba_iterations=10")
+HYBRID_FAST = opts("hybrid_rounds=3", "hybrid_round_iterations=15", "final_refinements=1")
+add_config("cauchy_tri1", "blas", opts("ba_cauchy=1", "tri_min_angle_deg=1.0"), "Cauchy + min angle 1.0")
+add_config("cauchy_lba10", "blas", CAUCHY_FAST, "Cauchy + 10 local BA iterations")
+add_config("hybrid_cauchy", "blas", HYBRID_FAST + opts("ba_cauchy=1"), "fast hybrid with Cauchy loss",
+           init="pi3_poses")
+# End-to-end candidates: retrieval front-end (features of config coarse20) + the mapper changes.
+add_config("final", "coarse20", CAUCHY_FAST, "retrieval top-20 pairs + Cauchy + 10 local BA iterations")
+add_config("hybrid_final", "coarse20", HYBRID_FAST + opts("ba_cauchy=1"),
+           "retrieval top-20 pairs + π³ init + fast hybrid with Cauchy", init="pi3_poses")
 
 
 def git_commit() -> str:
