@@ -70,12 +70,22 @@ def eth3d_section() -> list[str]:
         "count as failures. Centre error: camera centres after a similarity alignment to the "
         "ground truth (metres).",
         "",
+        "COLMAP is run twice: `colmap` uses its default mapper settings (`multiple_models=True`, the "
+        "model with the most registered images is kept); `colmap-1model` is an earlier run with "
+        "`multiple_models=False`, where a poor first initial pair ends the reconstruction (office, "
+        "terrace). COLMAP's multi-threaded matching and RANSAC are not deterministic, so its "
+        "numbers vary between runs (see pipes); ours uses fixed RANSAC seeds (on pipes, two runs "
+        "gave the same AUC@5 of 0.959). On the scenes where COLMAP registers as many images as ours "
+        "(courtyard, meadow, relief, terrace), COLMAP is more accurate (AUC@5 higher by 0.008 to "
+        "0.053) and 3-7x faster end to end; the higher mean for ours comes from registering every "
+        "image on office and pipes.",
+        "",
         "| scene | images | method | registered | points | AUC@5 | AUC@10 | median centre err (m) | time (s) |",
         "|---|---:|---|---:|---:|---:|---:|---:|---:|",
     ]
     sums = {}
     for scene, entry in sorted(data["scenes"].items()):
-        for method in ("ours", "colmap"):
+        for method in ("ours", "colmap", "colmap-1model"):
             if method not in entry:
                 continue
             ev, run = entry[method]["eval"], entry[method]["run"]

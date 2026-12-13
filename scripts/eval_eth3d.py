@@ -136,7 +136,9 @@ def run_colmap(scene_dir: Path, out: Path, threads: int) -> dict:
     opts.ba_refine_focal_length = False
     opts.ba_refine_principal_point = False
     opts.ba_refine_extra_params = False
-    opts.multiple_models = False
+    # COLMAP default: if the first initial pair yields a tiny model, the mapper
+    # tries further pairs; we keep the model with the most registered images.
+    opts.multiple_models = True
     recs = pycolmap.incremental_mapping(db, scene_dir / "images", out / "sparse", opts)
     t3 = time.perf_counter()
     best = None
