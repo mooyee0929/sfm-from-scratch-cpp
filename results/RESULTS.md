@@ -45,3 +45,16 @@ COLMAP is run twice: `colmap` uses its default mapper settings (`multiple_models
 | **mean** | 147 | ours | 146 | | 0.916 | 0.946 | | |
 | **mean** | 147 | colmap | 137 | | 0.816 | 0.829 | | |
 | **mean** | 147 | colmap-1model | 106 | | 0.637 | 0.646 | | |
+
+## ETH3D without calibration (ours)
+
+Same images, but no intrinsics are given: the focal length is found by a log-grid search maximizing 5-point inliers on the best-matched pairs, then f and k1 are refined in global BA (images with the same size share a camera). Focal error is relative to the ground-truth fx.
+
+| scene | images | registered | AUC@5 | AUC@10 | median centre err (m) | max focal err | search factor |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| courtyard | 38 | 38 | 0.903 | 0.951 | 0.0321 | 0.16% | 0.754 |
+| meadow | 15 | 9 | 0.159 | 0.217 | 1.0077 | 1.08% | 0.554 |
+| office | 26 | 26 | 0.400 | 0.522 | 0.0621 | 0.83% | 0.554 |
+| pipes | 14 | 11 | 0.516 | 0.560 | 0.0052 | 0.22% | 0.554 |
+| relief | 31 | 31 | 0.879 | 0.940 | 0.0112 | 0.11% | 0.475 |
+| terrace | 23 | 23 | 0.893 | 0.947 | 0.0170 | 0.44% | 0.554 |

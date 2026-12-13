@@ -1,0 +1,241 @@
+{
+  "scenes": {
+    "courtyard": {
+      "ours_uncalibrated": {
+        "run": {
+          "num_images": 38,
+          "num_registered": 38,
+          "num_points": 40940,
+          "mean_reproj_error_px": 0.996044,
+          "mean_track_length": 2.89455,
+          "num_pairs_input": 701,
+          "num_pairs_verified": 433,
+          "num_tracks": 44621,
+          "init_pair": [
+            8,
+            9
+          ],
+          "num_local_ba": 36,
+          "num_global_ba": 17,
+          "focal_search_factor": 0.753566,
+          "seconds_verify": 5.50803,
+          "seconds_mapper": 44.4809,
+          "seconds_frontend": 545.251,
+          "wall_seconds": 590.6270729309981,
+          "returncode": 0
+        },
+        "eval": {
+          "num_gt_images": 38,
+          "num_registered": 38,
+          "num_points": 40940,
+          "auc5": 0.9026205417148097,
+          "auc10": 0.9514164288231036,
+          "median_pair_error_deg": 0.3504278149181933,
+          "median_center_error_m": 0.03208524173595512,
+          "mean_center_error_m": 0.03525639019819172,
+          "max_rel_focal_error": 0.0015536083947993743,
+          "mean_rel_focal_error": 0.0010672753478653163,
+          "num_cameras": 4
+        }
+      }
+    },
+    "meadow": {
+      "ours_uncalibrated": {
+        "run": {
+          "num_images": 15,
+          "num_registered": 9,
+          "num_points": 957,
+          "mean_reproj_error_px": 1.51803,
+          "mean_track_length": 2.15778,
+          "num_pairs_input": 90,
+          "num_pairs_verified": 57,
+          "num_tracks": 2722,
+          "init_pair": [
+            0,
+            13
+          ],
+          "num_local_ba": 7,
+          "num_global_ba": 9,
+          "focal_search_factor": 0.554355,
+          "seconds_verify": 0.189848,
+          "seconds_mapper": 0.534997,
+          "seconds_frontend": 97.9027,
+          "wall_seconds": 98.69053181100026,
+          "returncode": 0
+        },
+        "eval": {
+          "num_gt_images": 15,
+          "num_registered": 9,
+          "num_points": 957,
+          "auc5": 0.15859248264291775,
+          "auc10": 0.21688936469236228,
+          "median_pair_error_deg": Infinity,
+          "median_center_error_m": 1.0077353056769227,
+          "mean_center_error_m": 1.0274639599752684,
+          "max_rel_focal_error": 0.010781787216117668,
+          "mean_rel_focal_error": 0.010781787216117668,
+          "num_cameras": 1
+        }
+      }
+    },
+    "office": {
+      "ours_uncalibrated": {
+        "run": {
+          "num_images": 26,
+          "num_registered": 26,
+          "num_points": 3058,
+          "mean_reproj_error_px": 1.6941,
+          "mean_track_length": 2.23545,
+          "num_pairs_input": 163,
+          "num_pairs_verified": 140,
+          "num_tracks": 3767,
+          "init_pair": [
+            0,
+            21
+          ],
+          "num_local_ba": 24,
+          "num_global_ba": 15,
+          "focal_search_factor": 0.554355,
+          "seconds_verify": 0.161895,
+          "seconds_mapper": 2.39019,
+          "seconds_frontend": 7.37496,
+          "wall_seconds": 9.8580637069972,
+          "returncode": 0
+        },
+        "eval": {
+          "num_gt_images": 26,
+          "num_registered": 26,
+          "num_points": 3058,
+          "auc5": 0.3995888487957079,
+          "auc10": 0.5217348131805842,
+          "median_pair_error_deg": 3.372874249420323,
+          "median_center_error_m": 0.06205982406508502,
+          "mean_center_error_m": 0.0941413308248263,
+          "max_rel_focal_error": 0.008266149435322641,
+          "mean_rel_focal_error": 0.008266149435322641,
+          "num_cameras": 1
+        }
+      }
+    },
+    "pipes": {
+      "ours_uncalibrated": {
+        "run": {
+          "num_images": 14,
+          "num_registered": 11,
+          "num_points": 2632,
+          "mean_reproj_error_px": 0.657854,
+          "mean_track_length": 2.49126,
+          "num_pairs_input": 71,
+          "num_pairs_verified": 44,
+          "num_tracks": 3250,
+          "init_pair": [
+            0,
+            9
+          ],
+          "num_local_ba": 9,
+          "num_global_ba": 10,
+          "focal_search_factor": 0.554355,
+          "seconds_verify": 0.180493,
+          "seconds_mapper": 1.29427,
+          "seconds_frontend": 7.31645,
+          "wall_seconds": 8.706372675005696,
+          "returncode": 0
+        },
+        "eval": {
+          "num_gt_images": 14,
+          "num_registered": 11,
+          "num_points": 2632,
+          "auc5": 0.5158537670317414,
+          "auc10": 0.5601246857136728,
+          "median_pair_error_deg": 1.1530219596334934,
+          "median_center_error_m": 0.005211792033051845,
+          "mean_center_error_m": 0.010303761213449527,
+          "max_rel_focal_error": 0.002163235527834033,
+          "mean_rel_focal_error": 0.002163235527834033,
+          "num_cameras": 1
+        }
+      }
+    },
+    "relief": {
+      "ours_uncalibrated": {
+        "run": {
+          "num_images": 31,
+          "num_registered": 31,
+          "num_points": 24290,
+          "mean_reproj_error_px": 0.947126,
+          "mean_track_length": 3.59415,
+          "num_pairs_input": 385,
+          "num_pairs_verified": 272,
+          "num_tracks": 25859,
+          "init_pair": [
+            1,
+            2
+          ],
+          "num_local_ba": 29,
+          "num_global_ba": 16,
+          "focal_search_factor": 0.475468,
+          "seconds_verify": 0.716165,
+          "seconds_mapper": 32.4713,
+          "seconds_frontend": 129.045,
+          "wall_seconds": 162.87538625700108,
+          "returncode": 0
+        },
+        "eval": {
+          "num_gt_images": 31,
+          "num_registered": 31,
+          "num_points": 24290,
+          "auc5": 0.879453720643504,
+          "auc10": 0.9395437617720506,
+          "median_pair_error_deg": 0.4668822234964306,
+          "median_center_error_m": 0.011180882668211236,
+          "mean_center_error_m": 0.011683379587784828,
+          "max_rel_focal_error": 0.0010686382343961605,
+          "mean_rel_focal_error": 0.0010686382343961605,
+          "num_cameras": 1
+        }
+      }
+    },
+    "terrace": {
+      "ours_uncalibrated": {
+        "run": {
+          "num_images": 23,
+          "num_registered": 23,
+          "num_points": 12003,
+          "mean_reproj_error_px": 1.06205,
+          "mean_track_length": 2.41881,
+          "num_pairs_input": 182,
+          "num_pairs_verified": 114,
+          "num_tracks": 13891,
+          "init_pair": [
+            16,
+            17
+          ],
+          "num_local_ba": 21,
+          "num_global_ba": 14,
+          "focal_search_factor": 0.554355,
+          "seconds_verify": 0.548023,
+          "seconds_mapper": 6.02247,
+          "seconds_frontend": 106.336,
+          "wall_seconds": 112.74130131799757,
+          "returncode": 0
+        },
+        "eval": {
+          "num_gt_images": 23,
+          "num_registered": 23,
+          "num_points": 12003,
+          "auc5": 0.8931533364481758,
+          "auc10": 0.9465766682240879,
+          "median_pair_error_deg": 0.5150140854444074,
+          "median_center_error_m": 0.017044636834302667,
+          "mean_center_error_m": 0.019168593684910043,
+          "max_rel_focal_error": 0.004363833879918719,
+          "mean_rel_focal_error": 0.003127334244728293,
+          "num_cameras": 4
+        }
+      }
+    }
+  },
+  "meta": {
+    "pycolmap_version": "4.2.1"
+  }
+}
