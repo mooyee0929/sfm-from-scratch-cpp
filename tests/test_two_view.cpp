@@ -180,26 +180,43 @@ TEST_CASE("5-point RANSAC handles 60% outliers", "[two_view]") {
 }
 
 TEST_CASE("MSAC scoring and LO-RANSAC keep the inliers and the pose", "[two_view]") {
-  const TwoViewData d = make_two_view(0.5, 0.4, false, 400, 11);
-  for (const bool msac : {false, true}) {
-    for (const bool lo : {false, true}) {
-      RansacOptions opts;
-      opts.threshold = 2.0 / d.c1.K.f;
-      opts.msac = msac;
-      opts.lo = lo;
-      RansacReport rep;
-      const auto E = estimate_essential_ransac(d.n1, d.n2, opts, &rep);
-      REQUIRE(E.has_value());
-      int tp = 0, n_in = 0;
-      for (size_t i = 0; i < d.n1.size(); ++i) {
-        n_in += !d.outlier[i];
-        tp += rep.inlier_mask[i] && !d.outlier[i];
+  // Statistics over many random scenes rather than one: a single draw differs between
+  // standard libraries (libstdc++ vs libc++ distributions) and the pose error has a tail.
+  constexpr int kSeeds = 60;
+  double mean_err[2][2] = {}, max_err[2][2] = {}, recall[2][2] = {};
+  for (int seed = 1; seed <= kSeeds; ++seed) {
+    const TwoViewData d = make_two_view(0.5, 0.4, false, 400, seed);
+    for (const bool msac : {false, true}) {
+      for (const bool lo : {false, true}) {
+        RansacOptions opts;
+        opts.threshold = 2.0 / d.c1.K.f;
+        opts.msac = msac;
+        opts.lo = lo;
+        opts.seed = seed;
+        RansacReport rep;
+        const auto E = estimate_essential_ransac(d.n1, d.n2, opts, &rep);
+        REQUIRE(E.has_value());
+        int tp = 0, n_in = 0;
+        for (size_t i = 0; i < d.n1.size(); ++i) {
+          n_in += !d.outlier[i];
+          tp += rep.inlier_mask[i] && !d.outlier[i];
+        }
+        const RelativePose pose = recover_pose(*E, d.n1, d.n2, rep.inlier_mask);
+        const double err = rotation_angle(pose.R, relative(d.c1, d.c2).R);
+        mean_err[msac][lo] += err / kSeeds;
+        max_err[msac][lo] = std::max(max_err[msac][lo], err);
+        recall[msac][lo] += static_cast<double>(tp) / n_in / kSeeds;
       }
-      CHECK(tp > 0.95 * n_in);
-      const RelativePose pose = recover_pose(*E, d.n1, d.n2, rep.inlier_mask);
-      // Without LO the model is a minimal 5-point fit, so its pose is noisier; the
-      // synthetic data also differ between standard libraries (libstdc++ vs libc++).
-      CHECK(rotation_angle(pose.R, relative(d.c1, d.c2).R) < (lo ? 0.01 : 0.03));
     }
+  }
+  for (int msac = 0; msac < 2; ++msac) {
+    for (int lo = 0; lo < 2; ++lo) {
+      INFO("msac " << msac << " lo " << lo);
+      CHECK(recall[msac][lo] > 0.95);
+      CHECK(mean_err[msac][lo] < 0.004);
+      CHECK(max_err[msac][lo] < 0.05);
+    }
+    // Local optimisation refits on all inliers, so on average it is at least as accurate.
+    CHECK(mean_err[msac][1] <= mean_err[msac][0]);
   }
 }
