@@ -178,3 +178,26 @@ TEST_CASE("5-point RANSAC handles 60% outliers", "[two_view]") {
   const RelativePose pose = recover_pose(*E, d.n1, d.n2, rep.inlier_mask);
   CHECK(rotation_angle(pose.R, relative(d.c1, d.c2).R) < 0.01);
 }
+
+TEST_CASE("MSAC scoring and LO-RANSAC keep the inliers and the pose", "[two_view]") {
+  const TwoViewData d = make_two_view(0.5, 0.4, false, 400, 11);
+  for (const bool msac : {false, true}) {
+    for (const bool lo : {false, true}) {
+      RansacOptions opts;
+      opts.threshold = 2.0 / d.c1.K.f;
+      opts.msac = msac;
+      opts.lo = lo;
+      RansacReport rep;
+      const auto E = estimate_essential_ransac(d.n1, d.n2, opts, &rep);
+      REQUIRE(E.has_value());
+      int tp = 0, n_in = 0;
+      for (size_t i = 0; i < d.n1.size(); ++i) {
+        n_in += !d.outlier[i];
+        tp += rep.inlier_mask[i] && !d.outlier[i];
+      }
+      CHECK(tp > 0.95 * n_in);
+      const RelativePose pose = recover_pose(*E, d.n1, d.n2, rep.inlier_mask);
+      CHECK(rotation_angle(pose.R, relative(d.c1, d.c2).R) < 0.01);
+    }
+  }
+}

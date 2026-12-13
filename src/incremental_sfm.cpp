@@ -26,6 +26,14 @@ double seconds_since(Clock::time_point t0) {
   return std::chrono::duration<double>(Clock::now() - t0).count();
 }
 
+// Adds the time between construction and destruction to *dst.
+struct ScopedTimer {
+  double* dst;
+  Clock::time_point t0 = Clock::now();
+  explicit ScopedTimer(double* d) : dst(d) {}
+  ~ScopedTimer() { *dst += seconds_since(t0); }
+};
+
 struct UnionFind {
   std::vector<int> parent;
   explicit UnionFind(int n) : parent(n) { std::iota(parent.begin(), parent.end(), 0); }
@@ -69,6 +77,10 @@ class Mapper {
               int iterations, bool global);
   double search_focal(const std::vector<Intrinsics>& Ks);
   int filter_points(const std::vector<int>& point_ids);
+  void build_correspondences();
+  int complete_points(const std::vector<int>& point_ids);
+  int merge_points(const std::vector<int>& point_ids);
+  void complete_and_merge(const std::vector<int>& point_ids);
   void add_observation(int pid, int idx, int kp);
   void finalize_colors();
 
@@ -80,6 +92,9 @@ class Mapper {
   std::vector<std::vector<std::array<int, 2>>> tracks_;  // track -> (image idx, kp)
   std::vector<int> track_point_;                         // track -> point id or -1
   std::vector<char> tried_and_failed_;
+  // image idx -> keypoint -> verified matches (image idx, keypoint); built only
+  // when track completion or merging is on.
+  std::vector<std::vector<std::vector<std::array<int, 2>>>> corr_;
   int init_i_ = -1, init_j_ = -1;
   int last_global_size_ = 0;
   IncrementalStats st_;
@@ -101,6 +116,18 @@ void Mapper::add_observation(int pid, int idx, int kp) {
 }
 
 bool Mapper::initialize() {
+  // Time spent here, minus the global BA (solver, filter, re-triangulation) it runs.
+  const auto t_init = Clock::now();
+  const double nested0 = st_.seconds_global_ba + st_.seconds_filter + st_.seconds_triangulate;
+  struct InitTimer {
+    IncrementalStats& st;
+    Clock::time_point t0;
+    double nested0;
+    ~InitTimer() {
+      st.seconds_init += seconds_since(t0) -
+                         (st.seconds_global_ba + st.seconds_filter + st.seconds_triangulate - nested0);
+    }
+  } init_timer{st_, t_init, nested0};
   std::vector<int> order(pairs_.size());
   std::iota(order.begin(), order.end(), 0);
   std::sort(order.begin(), order.end(), [&](int a, int b) {
@@ -121,6 +148,8 @@ bool Mapper::initialize() {
     RansacOptions ro;
     ro.threshold = opts_.verify_max_error_px / K(i).f;
     ro.seed = opts_.seed + 17;
+    ro.msac = opts_.ransac_msac;
+    ro.lo = opts_.ransac_lo;
     RansacReport rep;
     const auto E = estimate_essential_ransac(n1, n2, ro, &rep);
     if (!E) continue;
@@ -184,6 +213,7 @@ bool Mapper::initialize() {
 }
 
 int Mapper::triangulate_image(int idx) {
+  ScopedTimer timer(&st_.seconds_triangulate);
   int added = 0;
   const auto& kps = db_.images[idx].keypoints;
   for (size_t kp = 0; kp < kps.size(); ++kp) {
@@ -192,6 +222,8 @@ int Mapper::triangulate_image(int idx) {
     std::vector<int> imgs, kpts;
     for (const auto& el : tracks_[t]) {
       if (!image(el[0]).registered) continue;
+      // A keypoint added to another point by track completion stays there.
+      if (image(el[0]).point3d[el[1]] >= 0) continue;
       imgs.push_back(el[0]);
       kpts.push_back(el[1]);
     }
@@ -297,8 +329,12 @@ void Mapper::run_ba(const std::vector<int>& variable_images, const std::vector<i
   BAOptions bo;
   bo.max_iterations = iterations;
   bo.huber_delta = opts_.ba_huber_px;
+  bo.cauchy = opts_.ba_cauchy;
   bo.num_threads = opts_.num_threads;
-  bundle_adjust(&p, bo);
+  {
+    ScopedTimer timer(global ? &st_.seconds_global_ba : &st_.seconds_local_ba);
+    bundle_adjust(&p, bo);
+  }
 
   std::unordered_map<int, std::pair<double, int>> focal_sum;
   for (size_t c = 0; c < p.poses.size(); ++c) {
@@ -326,6 +362,7 @@ void Mapper::run_ba(const std::vector<int>& variable_images, const std::vector<i
 }
 
 int Mapper::filter_points(const std::vector<int>& point_ids) {
+  ScopedTimer timer(&st_.seconds_filter);
   int removed = 0;
   for (int pid : point_ids) {
     auto it = rec_.points.find(pid);
@@ -387,6 +424,7 @@ void Mapper::local_ba(int idx) {
   point_ids.assign(pts.begin(), pts.end());
   run_ba(local, point_ids, opts_.local_ba_iterations, false);
   filter_points(point_ids);
+  complete_and_merge(point_ids);
   ++st_.num_local_ba;
 }
 
@@ -402,11 +440,17 @@ void Mapper::global_ba(int iterations) {
   int added = 0;
   for (int idx : imgs) added += triangulate_image(idx);
   if (added > 0) log("  global BA: re-triangulated %d points\n", added);
+  if (opts_.complete_tracks || opts_.merge_tracks) {
+    std::vector<int> all;
+    for (const auto& [pid, p] : rec_.points) all.push_back(pid);
+    complete_and_merge(all);
+  }
   last_global_size_ = static_cast<int>(imgs.size());
   ++st_.num_global_ba;
 }
 
 bool Mapper::register_next_image() {
+  const auto t_reg = Clock::now();
   const int n = static_cast<int>(db_.images.size());
   std::vector<std::pair<int, int>> cands;  // (score, idx)
   for (int idx = 0; idx < n; ++idx) {
@@ -440,6 +484,7 @@ bool Mapper::register_next_image() {
       ++tried_and_failed_[idx];
       continue;
     }
+    st_.seconds_register += seconds_since(t_reg);
     image(idx).pose = res->pose;
     image(idx).registered = true;
     int added_obs = 0;
@@ -457,7 +502,107 @@ bool Mapper::register_next_image() {
         db_.images[idx].name.c_str(), added_obs, uv.size(), new_pts, nreg, rec_.points.size());
     return true;
   }
+  st_.seconds_register += seconds_since(t_reg);
   return false;
+}
+
+void Mapper::build_correspondences() {
+  const int n = static_cast<int>(db_.images.size());
+  corr_.assign(n, {});
+  for (int i = 0; i < n; ++i) corr_[i].resize(db_.images[i].keypoints.size());
+  for (const auto& vp : pairs_)
+    for (const auto& m : vp.inliers) {
+      corr_[vp.i][m[0]].push_back({vp.j, m[1]});
+      corr_[vp.j][m[1]].push_back({vp.i, m[0]});
+    }
+}
+
+int Mapper::complete_points(const std::vector<int>& point_ids) {
+  int added = 0;
+  const double thr2 = opts_.max_reproj_error_px * opts_.max_reproj_error_px;
+  for (int pid : point_ids) {
+    auto it = rec_.points.find(pid);
+    if (it == rec_.points.end()) continue;
+    std::unordered_set<int> in_track;
+    std::vector<std::array<int, 2>> queue;
+    for (const auto& el : it->second.track) {
+      in_track.insert(image_index(el.image_id));
+      queue.push_back({image_index(el.image_id), el.keypoint});
+    }
+    for (size_t q = 0; q < queue.size(); ++q) {
+      for (const auto& c : corr_[queue[q][0]][queue[q][1]]) {
+        const int j = c[0], kp = c[1];
+        if (in_track.count(j) || !image(j).registered || image(j).point3d[kp] >= 0) continue;
+        Vec2 uv;
+        if (!camera(j).project(rec_.points.at(pid).X, &uv) ||
+            (uv - db_.images[j].keypoints[kp]).squaredNorm() > thr2)
+          continue;
+        add_observation(pid, j, kp);
+        in_track.insert(j);
+        queue.push_back({j, kp});
+        ++added;
+      }
+    }
+  }
+  return added;
+}
+
+int Mapper::merge_points(const std::vector<int>& point_ids) {
+  int merged = 0;
+  const double thr2 = opts_.max_reproj_error_px * opts_.max_reproj_error_px;
+  for (int pid : point_ids) {
+    bool again = true;
+    while (again) {
+      again = false;
+      auto it = rec_.points.find(pid);
+      if (it == rec_.points.end()) break;
+      // Other points reached by a verified match of one of this point's keypoints.
+      std::set<int> others;
+      for (const auto& el : it->second.track)
+        for (const auto& c : corr_[image_index(el.image_id)][el.keypoint]) {
+          const int q = image(c[0]).point3d[c[1]];
+          if (q >= 0 && q != pid) others.insert(q);
+        }
+      for (int qid : others) {
+        const Point3D& a = rec_.points.at(pid);
+        auto jt = rec_.points.find(qid);
+        if (jt == rec_.points.end()) continue;
+        const Point3D& b = jt->second;
+        std::unordered_set<int> imgs;
+        for (const auto& el : a.track) imgs.insert(el.image_id);
+        bool conflict = false;
+        for (const auto& el : b.track) conflict |= imgs.count(el.image_id) > 0;
+        if (conflict) continue;
+        const double na = static_cast<double>(a.track.size()), nb = static_cast<double>(b.track.size());
+        const Vec3 X = (na * a.X + nb * b.X) / (na + nb);
+        bool ok = true;
+        for (const auto* tr : {&a.track, &b.track})
+          for (const auto& el : *tr) {
+            if (!ok) break;
+            const int idx = image_index(el.image_id);
+            Vec2 uv;
+            ok = camera(idx).project(X, &uv) &&
+                 (uv - db_.images[idx].keypoints[el.keypoint]).squaredNorm() <= thr2;
+          }
+        if (!ok) continue;
+        const std::vector<TrackElement> moved = b.track;
+        rec_.delete_point(qid);
+        rec_.points.at(pid).X = X;
+        for (const auto& el : moved) add_observation(pid, image_index(el.image_id), el.keypoint);
+        for (int& tp : track_point_)
+          if (tp == qid) tp = pid;
+        ++merged;
+        again = true;
+        break;
+      }
+    }
+  }
+  return merged;
+}
+
+void Mapper::complete_and_merge(const std::vector<int>& point_ids) {
+  if (opts_.complete_tracks) st_.num_completed_obs += complete_points(point_ids);
+  if (opts_.merge_tracks) st_.num_merged_points += merge_points(point_ids);
 }
 
 void Mapper::finalize_colors() {
@@ -555,7 +700,9 @@ Reconstruction Mapper::run(IncrementalStats* stats) {
   bool unknown_focal = false;
   for (const auto& fi : db_.images) unknown_focal |= fi.focal_prior <= 0;
   if (unknown_focal && opts_.focal_search) {
+    const auto tf = Clock::now();
     const double factor = search_focal(Ks);
+    st_.seconds_focal_search = seconds_since(tf);
     if (factor > 0) {
       st_.focal_search_factor = factor;
       for (int i = 0; i < n; ++i) {
@@ -575,6 +722,7 @@ Reconstruction Mapper::run(IncrementalStats* stats) {
   st_.num_pairs_verified = static_cast<int>(pairs_.size());
   log("verified %zu / %zu pairs in %.1fs\n", pairs_.size(), db_.pairs.size(), st_.seconds_verify);
 
+  const auto tt = Clock::now();
   int num_tracks = 0;
   kp_track_ = build_tracks(db_, pairs_, &num_tracks);
   st_.num_tracks = num_tracks;
@@ -583,14 +731,21 @@ Reconstruction Mapper::run(IncrementalStats* stats) {
     for (size_t kp = 0; kp < kp_track_[i].size(); ++kp)
       if (kp_track_[i][kp] >= 0) tracks_[kp_track_[i][kp]].push_back({i, static_cast<int>(kp)});
   track_point_.assign(num_tracks, -1);
+  if (opts_.complete_tracks || opts_.merge_tracks) build_correspondences();
+  st_.seconds_tracks = seconds_since(tt);
   log("%d tracks\n", num_tracks);
 
   if (initialize()) {
     while (register_next_image()) {
     }
-    // Final global BA, filter, and one more pass.
-    global_ba(opts_.global_ba_iterations);
-    global_ba(opts_.global_ba_iterations);
+    // Final global BA + filtering rounds.
+    for (int r = 0; r < opts_.final_refinements; ++r) {
+      const size_t before = rec_.num_observations();
+      global_ba(opts_.global_ba_iterations);
+      const size_t after = rec_.num_observations();
+      const double change = before ? std::abs(static_cast<double>(after) - before) / before : 1.0;
+      if (opts_.final_change_ratio > 0 && r >= 1 && change < opts_.final_change_ratio) break;
+    }
   } else {
     log("initialization failed\n");
   }
@@ -627,11 +782,14 @@ std::vector<VerifiedPair> verify_pairs(const FeatureDatabase& db,
     RansacOptions ro;
     ro.threshold = opts.verify_max_error_px / (0.5 * (Ks[fm.i].f + Ks[fm.j].f));
     ro.seed = opts.seed + static_cast<uint64_t>(p);
+    ro.msac = opts.ransac_msac;
+    ro.lo = opts.ransac_lo;
     RansacReport rep;
     if (!estimate_essential_ransac(n1, n2, ro, &rep) || rep.num_inliers < opts.verify_min_inliers)
       continue;
     RansacOptions rh = ro;
     rh.threshold = opts.verify_max_error_px;
+    rh.msac = rh.lo = false;  // homography is only used for the H/E inlier ratio
     RansacReport hrep;
     estimate_homography_ransac(x1, x2, rh, &hrep);
     VerifiedPair vp;

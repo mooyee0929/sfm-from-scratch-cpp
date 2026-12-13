@@ -83,4 +83,10 @@ double Reconstruction::mean_track_length() const {
   return n / static_cast<double>(points.size());
 }
 
+size_t Reconstruction::num_observations() const {
+  size_t n = 0;
+  for (const auto& [pid, p] : points) n += p.track.size();
+  return n;
+}
+
 }  // namespace sfm

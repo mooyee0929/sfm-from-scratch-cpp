@@ -12,7 +12,16 @@ Intrinsics, in priority order:
 
 from __future__ import annotations
 
+import os
+
+# The BLAS matcher runs one pair per worker thread; keep each BLAS call
+# single-threaded so the workers do not oversubscribe the cores. This has to be
+# set before numpy is imported.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+
 import argparse
+import json
 import itertools
 import struct
 import time
@@ -101,8 +110,65 @@ def extract(path: Path, name: str, max_size: int, num_features: int,
                          root_sift(desc))
 
 
+def _mutual_top2(a: np.ndarray, b: np.ndarray, block: int = 1024):
+    """Top-2 statistics of S = a @ b.T, computed block by block with one sgemm per block.
+
+    Returns (row_idx, row_s1, row_s2, col_s1, col_s2): for every row of a, the index
+    of its most similar row of b and the two largest dot products; for every row of
+    b, its two largest dot products. Column indices are not needed: row q and column
+    t are mutual nearest neighbours iff S[q, t] equals the column maximum (a tie
+    makes the column's second value equal to its first, which fails the ratio test).
+    An argmax over axis 0 of a C-order block costs as much as the sgemm, so it is
+    avoided."""
+    n, m = len(a), len(b)
+    r_idx = np.empty(n, np.int64)
+    r1 = np.empty(n, np.float32)
+    r2 = np.empty(n, np.float32)
+    c1 = np.full(m, -np.inf, np.float32)
+    c2 = np.full(m, -np.inf, np.float32)
+    for r0 in range(0, n, block):
+        S = a[r0:r0 + block] @ b.T
+        rows = np.arange(len(S))
+        kr = S.argmax(axis=1)
+        r_idx[r0:r0 + block] = kr
+        best = S[rows, kr]
+        r1[r0:r0 + block] = best
+        S[rows, kr] = -np.inf
+        r2[r0:r0 + block] = S.max(axis=1)
+        S[rows, kr] = best
+        bc1 = S.max(axis=0)
+        eq = S == bc1
+        ties = eq.sum(axis=0) > 1
+        S[eq] = -np.inf
+        bc2 = np.where(ties, bc1, S.max(axis=0))
+        c2 = np.maximum(np.maximum(np.minimum(c1, bc1), c2), bc2)
+        c1 = np.maximum(c1, bc1)
+    return r_idx, r1, r2, c1, c2
+
+
+def match_pair_blas(d1: np.ndarray, d2: np.ndarray, ratio: float) -> np.ndarray:
+    """Same rule as match_pair, from dense similarity blocks (one sgemm per block).
+
+    RootSIFT descriptors have unit L2 norm, so |x - y|^2 = 2 - 2 x.y and the
+    nearest neighbour is the largest dot product. The ratio test is applied to
+    the distances recovered from the dot products."""
+    if len(d1) < 2 or len(d2) < 2:
+        return np.zeros((0, 2), np.uint32)
+
+    def passes(s1: np.ndarray, s2: np.ndarray) -> np.ndarray:
+        dist1 = np.sqrt(np.maximum(2.0 - 2.0 * s1, 0.0))
+        dist2 = np.sqrt(np.maximum(2.0 - 2.0 * s2, 0.0))
+        return dist1 < ratio * dist2
+
+    f_idx, f1, f2, b1, b2 = _mutual_top2(d1, d2)
+    q = np.nonzero(passes(f1, f2))[0]
+    t = f_idx[q]
+    keep = passes(b1[t], b2[t]) & (f1[q] == b1[t])
+    return np.stack([q[keep], t[keep]], axis=1).astype(np.uint32).reshape(-1, 2)
+
+
 def match_pair(d1: np.ndarray, d2: np.ndarray, ratio: float) -> np.ndarray:
-    """Mutual nearest neighbours that pass Lowe's ratio test in both directions."""
+    """Mutual nearest neighbours that pass Lowe's ratio test in both directions (OpenCV BFMatcher)."""
     if len(d1) < 2 or len(d2) < 2:
         return np.zeros((0, 2), np.uint32)
     matcher = cv2.BFMatcher(cv2.NORM_L2)
@@ -139,8 +205,12 @@ def list_images(image_dir: Path) -> list[Path]:
     return sorted(p for p in image_dir.rglob("*") if p.suffix in IMAGE_EXTS)
 
 
+MATCHERS = {"bf": match_pair, "blas": match_pair_blas}
+
+
 def run(image_dir: Path, out: Path, calibration: Path | None, max_size: int, num_features: int,
-        ratio: float, min_matches: int, threads: int, focal_px: float = 0.0) -> dict:
+        ratio: float, min_matches: int, threads: int, focal_px: float = 0.0,
+        matcher: str = "blas") -> dict:
     t0 = time.perf_counter()
     calib_by_name: dict[str, tuple[float, float, float, float]] = {}
     group_by_name: dict[str, int] = {}
@@ -186,9 +256,10 @@ def run(image_dir: Path, out: Path, calibration: Path | None, max_size: int, num
     t1 = time.perf_counter()
 
     pair_ids = list(itertools.combinations(range(len(feats)), 2))
+    match_fn = MATCHERS[matcher]
     with ThreadPoolExecutor(threads) as pool:
         matches = list(pool.map(
-            lambda ij: match_pair(feats[ij[0]].descriptors, feats[ij[1]].descriptors, ratio),
+            lambda ij: match_fn(feats[ij[0]].descriptors, feats[ij[1]].descriptors, ratio),
             pair_ids))
     pairs = [(i, j, m) for (i, j), m in zip(pair_ids, matches) if len(m) >= min_matches]
     t2 = time.perf_counter()
@@ -201,6 +272,7 @@ def run(image_dir: Path, out: Path, calibration: Path | None, max_size: int, num
         "num_pairs_total": len(pair_ids),
         "extract_seconds": t1 - t0,
         "match_seconds": t2 - t1,
+        "matcher": matcher,
     }
 
 
@@ -217,9 +289,12 @@ def main() -> None:
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--focal-px", type=float, default=0.0,
                     help="focal length in original-image pixels for all images (overrides EXIF)")
+    ap.add_argument("--matcher", choices=sorted(MATCHERS), default="blas",
+                    help="blas: blocked dot products (default); bf: OpenCV BFMatcher (the original)")
     a = ap.parse_args()
     stats = run(a.images, a.out, a.calibration, a.max_size, a.num_features, a.ratio,
-                a.min_matches, a.threads, a.focal_px)
+                a.min_matches, a.threads, a.focal_px, a.matcher)
+    a.out.with_suffix(".json").write_text(json.dumps(stats, indent=2))
     print(stats)
 
 
