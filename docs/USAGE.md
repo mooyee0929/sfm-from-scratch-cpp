@@ -64,8 +64,7 @@ docker run --rm -v $PWD/data:/work/data sfm-from-scratch sfm reconstruct /work/d
     -o /work/data/out --calibration /work/data/eth3d/pipes/dslr_calibration_undistorted
 ```
 
-CI: `ci/github-actions.yml` builds and tests on Ubuntu and macOS. To enable it, move it to
-`.github/workflows/ci.yml` (pushing workflow files needs a token with the `workflow` scope).
+CI: `.github/workflows/ci.yml` builds and tests on Ubuntu and macOS on every push and pull request.
 
 ## Reproduce the numbers
 
