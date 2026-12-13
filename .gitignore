@@ -1,0 +1,8 @@
+build*/
+data/
+work/
+*.pyc
+__pycache__/
+*.egg-info/
+.pytest_cache/
+results/*.log
