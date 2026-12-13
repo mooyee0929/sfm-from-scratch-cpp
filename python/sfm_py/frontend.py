@@ -49,6 +49,7 @@ class ImageFeatures:
     keypoints: np.ndarray  # (N, 2) float32, pixels in the (resized) image
     colors: np.ndarray  # (N, 3) uint8 RGB
     descriptors: np.ndarray = field(repr=False, default=None)  # (N, 128) float32
+    responses: np.ndarray = field(repr=False, default=None)  # (N,) SIFT detector response
 
 
 def exif_focal_px(path: Path, width: int, height: int) -> float:
@@ -72,7 +73,7 @@ def root_sift(desc: np.ndarray) -> np.ndarray:
 
 def extract(path: Path, name: str, max_size: int, num_features: int,
             calib: tuple[float, float, float, float] | None, group: int,
-            focal_px: float = 0.0) -> ImageFeatures:
+            focal_px: float = 0.0, contrast_threshold: float = 0.02) -> ImageFeatures:
     img = cv2.imread(str(path), cv2.IMREAD_COLOR)
     if img is None:
         raise RuntimeError(f"cannot read {path}")
@@ -84,7 +85,7 @@ def extract(path: Path, name: str, max_size: int, num_features: int,
     sx, sy = w / w0, h / h0
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     # contrastThreshold 0.02 matches COLMAP's default SIFT peak threshold (0.02 / 3 octave layers).
-    sift = cv2.SIFT_create(nfeatures=num_features, contrastThreshold=0.02)
+    sift = cv2.SIFT_create(nfeatures=num_features, contrastThreshold=contrast_threshold)
     kps, desc = sift.detectAndCompute(gray, None)
     if desc is None:
         kps, desc = [], np.zeros((0, 128), np.float32)
@@ -107,7 +108,7 @@ def extract(path: Path, name: str, max_size: int, num_features: int,
         focal = (focal_px if focal_px > 0 else exif_focal_px(path, w0, h0)) * scale
         cx, cy = w / 2.0, h / 2.0
     return ImageFeatures(name, w, h, focal, cx, cy, group, xy, colors.astype(np.uint8),
-                         root_sift(desc))
+                         root_sift(desc), np.array([k.response for k in kps], np.float32))
 
 
 def _mutual_top2(a: np.ndarray, b: np.ndarray, block: int = 1024):
@@ -208,9 +209,36 @@ def list_images(image_dir: Path) -> list[Path]:
 MATCHERS = {"bf": match_pair, "blas": match_pair_blas}
 
 
+def select_pairs_coarse(feats: list[ImageFeatures], ratio: float, num: int, k: int,
+                        threads: int) -> list[tuple[int, int]]:
+    """Cheap retrieval: match only the `num` strongest keypoints of every image
+    for all pairs, then keep for every image its `k` partners with the most
+    coarse matches (union over images, pairs with no coarse match dropped)."""
+    n = len(feats)
+    if n <= k + 1:
+        return list(itertools.combinations(range(n), 2))
+    sub = []
+    for f in feats:
+        order = np.argsort(-f.responses, kind="stable")[:num]
+        sub.append(np.ascontiguousarray(f.descriptors[order]))
+    all_pairs = list(itertools.combinations(range(n), 2))
+    with ThreadPoolExecutor(threads) as pool:
+        counts = list(pool.map(lambda ij: len(match_pair_blas(sub[ij[0]], sub[ij[1]], ratio)), all_pairs))
+    score = np.zeros((n, n))
+    for (i, j), c in zip(all_pairs, counts):
+        score[i, j] = score[j, i] = c
+    keep = set()
+    for i in range(n):
+        for j in np.argsort(-score[i], kind="stable")[:k]:
+            if j != i and score[i, j] > 0:
+                keep.add((min(i, j), max(i, j)))
+    return sorted(keep)
+
+
 def run(image_dir: Path, out: Path, calibration: Path | None, max_size: int, num_features: int,
         ratio: float, min_matches: int, threads: int, focal_px: float = 0.0,
-        matcher: str = "blas") -> dict:
+        matcher: str = "blas", pair_selection: str = "exhaustive", coarse_features: int = 1024,
+        coarse_k: int = 20, contrast_threshold: float = 0.02) -> dict:
     t0 = time.perf_counter()
     calib_by_name: dict[str, tuple[float, float, float, float]] = {}
     group_by_name: dict[str, int] = {}
@@ -251,12 +279,16 @@ def run(image_dir: Path, out: Path, calibration: Path | None, max_size: int, num
     with ThreadPoolExecutor(threads) as pool:
         feats = list(pool.map(
             lambda n: extract(rel[n], n, max_size, num_features, calib_by_name.get(n),
-                              group_by_name.get(n, names.index(n)), focal_px),
+                              group_by_name.get(n, names.index(n)), focal_px, contrast_threshold),
             names))
     t1 = time.perf_counter()
 
-    pair_ids = list(itertools.combinations(range(len(feats)), 2))
     match_fn = MATCHERS[matcher]
+    pair_ids = list(itertools.combinations(range(len(feats)), 2))
+    num_exhaustive = len(pair_ids)
+    if pair_selection == "coarse":
+        pair_ids = select_pairs_coarse(feats, ratio, coarse_features, coarse_k, threads)
+    t_sel = time.perf_counter()
     with ThreadPoolExecutor(threads) as pool:
         matches = list(pool.map(
             lambda ij: match_fn(feats[ij[0]].descriptors, feats[ij[1]].descriptors, ratio),
@@ -270,9 +302,13 @@ def run(image_dir: Path, out: Path, calibration: Path | None, max_size: int, num
         "mean_keypoints": float(np.mean([len(f.keypoints) for f in feats])) if feats else 0.0,
         "num_pairs_kept": len(pairs),
         "num_pairs_total": len(pair_ids),
+        "num_pairs_matched": len(pair_ids),
+        "num_pairs_exhaustive": num_exhaustive,
         "extract_seconds": t1 - t0,
         "match_seconds": t2 - t1,
+        "pair_selection_seconds": t_sel - t1,
         "matcher": matcher,
+        "pair_selection": pair_selection,
     }
 
 
@@ -291,9 +327,16 @@ def main() -> None:
                     help="focal length in original-image pixels for all images (overrides EXIF)")
     ap.add_argument("--matcher", choices=sorted(MATCHERS), default="blas",
                     help="blas: blocked dot products (default); bf: OpenCV BFMatcher (the original)")
+    ap.add_argument("--pair-selection", choices=["exhaustive", "coarse"], default="exhaustive",
+                    help="coarse: match all pairs on the strongest --coarse-features keypoints, then "
+                         "fully match only each image's --coarse-k best partners")
+    ap.add_argument("--coarse-features", type=int, default=1024)
+    ap.add_argument("--coarse-k", type=int, default=20)
+    ap.add_argument("--contrast-threshold", type=float, default=0.02)
     a = ap.parse_args()
     stats = run(a.images, a.out, a.calibration, a.max_size, a.num_features, a.ratio,
-                a.min_matches, a.threads, a.focal_px, a.matcher)
+                a.min_matches, a.threads, a.focal_px, a.matcher, a.pair_selection,
+                a.coarse_features, a.coarse_k, a.contrast_threshold)
     a.out.with_suffix(".json").write_text(json.dumps(stats, indent=2))
     print(stats)
 

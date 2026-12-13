@@ -75,6 +75,7 @@ for _name, _o, _note in [
     ("gba150", ["global_ba_growth=1.5"], "global BA when the model grew 50%"),
     ("lba5", ["local_ba_images=5"], "local BA over 5 images (default 8)"),
     ("lba12", ["local_ba_images=12"], "local BA over 12 images"),
+    ("lba_it10", ["local_ba_iterations=10"], "10 local BA iterations (default 25)"),
     ("refine5", ["final_refinements=5", "final_change_ratio=0.001"],
      "up to 5 final global BA rounds, stop at <0.1% change (default exactly 2)"),
 ]:
@@ -82,8 +83,31 @@ for _name, _o, _note in [
 
 # Hybrid: start from π³ poses (scripts/feedforward_poses.py), refine globally.
 add_config("hybrid_pi3", "blas", [], "π³ poses -> triangulate all tracks -> global BA", init="pi3_poses")
+add_config("hybrid_pi3_fast", "blas", opts("hybrid_rounds=3", "hybrid_round_iterations=15",
+                                           "final_refinements=1"),
+           "hybrid with 3 threshold rounds (16x, 4x, 1x), 15 iterations each, one final round",
+           init="pi3_poses")
+# Combination of the mapper changes that helped on their own (plus the free local BA speed-up).
+BEST = opts("ba_cauchy=1", "tri_min_angle_deg=1.0", "ransac_msac=1", "ransac_lo=1",
+            "complete_tracks=1", "local_ba_iterations=10")
+add_config("best", "blas", BEST, "Cauchy + min angle 1.0 + MSAC/LO + track completion + 10 local BA iterations")
+add_config("hybrid_best", "blas", opts("hybrid_rounds=3", "hybrid_round_iterations=15",
+                                       "final_refinements=1") + BEST,
+           "fast hybrid with the best mapper options", init="pi3_poses")
+# Front-end attribution: our mapper on COLMAP's SIFT keypoints and raw matches
+# (scripts/colmap_db_to_features.py).
+add_config("colmap_feats", "colmap_feats", [], "COLMAP keypoints + raw matches, our default mapper")
+add_config("colmap_feats_best", "colmap_feats", BEST, "COLMAP keypoints + raw matches, best mapper")
+# Front-end variants (end-to-end runs).
+CONFIGS["sift_c013"] = dict(frontend=["--matcher", "blas", "--contrast-threshold", "0.0133"], mapper=[],
+                            note="SIFT contrast threshold 0.0133 (more keypoints), default mapper")
+for _k in (10, 20):
+    CONFIGS[f"coarse{_k}"] = dict(
+        frontend=["--matcher", "blas", "--pair-selection", "coarse", "--coarse-k", str(_k)], mapper=[],
+        note=f"retrieval: all pairs on 1024 strongest keypoints, then full matching of each image's {_k} best")
 # Learned front-end (ALIKED + LightGlue on the GPU, python -m sfm_py.learned).
 add_config("aliked_lg", "aliked_lg_feats", [], "ALIKED + LightGlue features, default mapper")
+add_config("aliked_lg_best", "aliked_lg_feats", BEST, "ALIKED + LightGlue features, best mapper")
 
 
 def git_commit() -> str:
