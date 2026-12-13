@@ -60,4 +60,4 @@ CMake、Eigen、OpenCV、pybind11、Catch2。Ceres 與 COLMAP 只當對照組。
 
 ## 和其他 repo 的關係
 
-輸出的 COLMAP 格式模型可以當 `gaussian-splatting-from-scratch` 的輸入，也是 `feedforward-3d-failure-detection` 的傳統 baseline 之一。
+輸出的 COLMAP 格式模型可以當 `gaussian-splatting-from-scratch` 的輸入，也被 `feedforward-3d-zoom` 用來估相鄰影格的縮放比，並為手機變焦序列產生 pseudo-GT（每張影像各自一組內參的 BA）。
