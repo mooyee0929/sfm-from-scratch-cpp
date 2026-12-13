@@ -50,16 +50,28 @@ def scenes() -> list[str]:
 
 
 def end_to_end(run: dict) -> float:
-    """Wall time of one scene. A mapper-only run that reused features gets the
-    front-end time of the run that made them added (extraction + matching, model
-    loading excluded); a hybrid run also gets the π³ image loading + inference."""
+    """Wall time of one scene over the same stages for every pipeline. A mapper-only
+    run that reused features gets the front-end time of the run that made them added
+    (extraction + matching, plus the learned models' loading); a hybrid run also gets
+    the π³ image loading + inference. The π³ model load (once per process, for all
+    scenes) is added once in summary()."""
     t = run.get("wall_seconds", 0.0)
     fe = run.get("frontend") or {}
     if fe.get("reused_from"):
-        t += (fe.get("extract_seconds") or 0.0) + (fe.get("match_seconds") or 0.0)
+        t += ((fe.get("extract_seconds") or 0.0) + (fe.get("match_seconds") or 0.0)
+              + (fe.get("model_load_seconds") or 0.0))
     init = run.get("init_stats") or {}
     t += init.get("load_seconds", 0.0) + init.get("inference_seconds", 0.0)
     return t
+
+
+def pi3_seconds(runs: list[dict]) -> float:
+    """π³ on the V100: image loading + inference per scene, model load once."""
+    st = [r.get("init_stats") or {} for r in runs]
+    if not any(st):
+        return 0.0
+    return (sum(s.get("load_seconds", 0.0) + s.get("inference_seconds", 0.0) for s in st)
+            + max(s.get("model_load_seconds", 0.0) for s in st))
 
 
 def summary(name: str) -> dict:
@@ -77,6 +89,15 @@ def summary(name: str) -> dict:
         "images": sum(e["num_gt_images"] for e in ev),
         "wall": sum(end_to_end(r) for r in run),
     }
+    if name.startswith("hybrid") and not all(r.get("init_stats") for r in run):
+        raise KeyError(f"{name}: π³ timing (init_stats) missing, so the total would be incomplete")
+    out["pi3"] = pi3_seconds(run)
+    st = [r.get("init_stats") or {} for r in run]
+    out["wall"] += max((s.get("model_load_seconds", 0.0) for s in st), default=0.0)
+    fe0 = [r.get("frontend") or {} for r in run]
+    out["hardware"] = ("8 CPU threads + V100 (π³)" if out["pi3"] else
+                       "8 CPU threads + V100 (features)" if any(f.get("gpu") for f in fe0) else
+                       "8 CPU threads")
     if name == "colmap":
         out["extract"] = sum(r["extract_seconds"] for r in run)
         out["match"] = sum(r["match_seconds"] for r in run)
@@ -141,6 +162,11 @@ def speed_accuracy_chart(points: list[tuple[str, str, str]], out: Path) -> None:
         ax.scatter(s["wall"] / 60, s["auc5"], s=70, color=color, edgecolor="white", linewidth=2, zorder=3)
         ax.annotate(label, (s["wall"] / 60, s["auc5"]), xytext=(7, 4), textcoords="offset points",
                     fontsize=8.5, color=TEXT)
+    fam = [(OURS, "our incremental SfM"), (SLOTS[2], "hybrid (π³ init)"), (SLOTS[3], "learned features"),
+           (COLMAP, "COLMAP")]
+    used = {c for _, _, c in points}
+    ax.legend([plt.Line2D([], [], ls="", marker="o", ms=8, color=c) for c, _ in fam if c in used],
+              [lab for c, lab in fam if c in used], frameon=False, fontsize=8.5, loc="lower right")
     ax.set_xlabel("end-to-end time, minutes summed over 13 scenes")
     ax.set_ylabel("mean pose AUC@5°")
     ax.set_title("Speed vs accuracy (up and to the left is better)", loc="left", fontsize=11, color=TEXT)
@@ -188,18 +214,44 @@ ABLATIONS = [
     ("gba105", "global BA every +5%"), ("gba130", "global BA every +30%"),
     ("lba5", "local BA 5 images"), ("lba12", "local BA 12 images"),
     ("lba_it10", "local BA 10 iterations"), ("refine5", "≤5 final refinements"),
+    ("cauchy_tri1", "Cauchy + min angle 1.0°"), ("cauchy_lba10", "Cauchy + local BA 10 it."),
     ("best", "all helpful changes"),
 ]
 
 
 def table(rows: list[tuple[str, str]]) -> str:
-    lines = ["| pipeline | mean AUC@5 | mean AUC@10 | registered | extract (s) | match (s) | mapper (s) | total (s) |",
-             "|---|---|---|---|---|---|---|---|"]
+    lines = ["| pipeline | mean AUC@5 | mean AUC@10 | registered | extract (s) | match (s) | π³ (s) "
+             "| mapper (s) | total (s) | hardware |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
     for name, label in rows:
         s = summary(name)
+        pi3 = f"{s['pi3']:.0f}" if s["pi3"] else "–"
         lines.append(f"| {label} | {s['auc5']:.3f} | {s['auc10']:.3f} | {s['registered']}/{s['images']} | "
-                     f"{s['extract']:.0f} | {s['match']:.0f} | {s['mapper']:.0f} | {s['wall']:.0f} |")
+                     f"{s['extract']:.0f} | {s['match']:.0f} | {pi3} | {s['mapper']:.0f} | {s['wall']:.0f} "
+                     f"| {s['hardware']} |")
     return "\n".join(lines)
+
+
+def per_scene_table(rows: list[tuple[str, str]]) -> str:
+    """AUC@5 (registered/images) per scene; the best value of each row in bold."""
+    data = [(label, load(name)) for name, label in rows]
+    lines = ["| scene | " + " | ".join(l for l, _ in data) + " |", "|---" * (len(data) + 1) + "|"]
+    for sc in scenes():
+        vals = [d[sc]["eval"] for _, d in data]
+        best = max(v["auc5"] for v in vals)
+        cells = [(f"**{v['auc5']:.3f}**" if v["auc5"] == best else f"{v['auc5']:.3f}")
+                 + f" ({v['num_registered']}/{v['num_gt_images']})" for v in vals]
+        lines.append(f"| {sc} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def colmap_spread(names: list[str]) -> str:
+    vals = [summary(n) for n in names]
+    a = [v["auc5"] for v in vals]
+    t = [v["wall"] for v in vals]
+    return (f"COLMAP over {len(vals)} identical runs: mean AUC@5 {np.mean(a):.4f} "
+            f"(min {min(a):.4f}, max {max(a):.4f}); total time {np.mean(t):.0f} s "
+            f"(min {min(t):.0f}, max {max(t):.0f}).")
 
 
 def main() -> None:
@@ -207,15 +259,17 @@ def main() -> None:
     have = {p.stem for p in RES.glob("*.json")}
     pipelines = [(n, l) for n, l in [
         ("baseline", "before: OpenCV BFMatcher"), ("blas", "BLAS matcher"),
-        ("coarse20", "+ retrieval (k=20)"), ("best", "+ best mapper options"),
-        ("final", "final: retrieval + best mapper"), ("hybrid_pi3", "hybrid: π³ init + global BA"),
-        ("hybrid_best", "hybrid, fast + best options"), ("aliked_lg", "ALIKED+LightGlue (V100)"),
+        ("coarse20", "+ retrieval (k=20)"), ("cauchy_lba10", "+ Cauchy, 10 local BA iterations"),
+        ("best", "+ all helpful mapper options"),
+        ("final", "final: retrieval + Cauchy + 10 local BA it."), ("hybrid_pi3", "hybrid: π³ init + global BA"),
+        ("hybrid_best", "hybrid, fast + all options"), ("hybrid_cauchy", "hybrid, fast + Cauchy"),
+        ("hybrid_final", "hybrid final: retrieval + π³ + Cauchy"), ("aliked_lg", "ALIKED+LightGlue (V100)"),
         ("aliked_lg_best", "ALIKED+LightGlue + best mapper"), ("colmap_feats", "our mapper on COLMAP features"),
         ("colmap_feats_best", "best mapper on COLMAP features"), ("colmap", "COLMAP 4")] if n in have]
     stage_rows = [(n, l) for n, l in pipelines if n in ("baseline", "blas", "final", "colmap")]
     stage_chart(stage_rows, ASSETS / "improve_stages.png")
     pts = [(n, l, COLMAP if n == "colmap" else (SLOTS[2] if "hybrid" in n else
-                                               SLOTS[6] if "aliked" in n else OURS))
+                                               SLOTS[3] if "aliked" in n else OURS))
            for n, l in pipelines if n not in ("colmap_feats", "colmap_feats_best")]
     speed_accuracy_chart(pts, ASSETS / "improve_speed_accuracy.png")
     abl = [(n, l) for n, l in ABLATIONS if n in have]
@@ -225,6 +279,13 @@ def main() -> None:
           "ALIKED+LightGlue and π³ times are on one V100 and are part of the totals.", "",
           table(pipelines), "", "## One change at a time (mapper only, on the BLAS-matcher features)", "",
           table([("blas", "default mapper")] + abl)]
+    reps = [n for n in ("colmap", "colmap_r2", "colmap_r3") if n in have]
+    if len(reps) > 1:
+        md += ["", "## COLMAP run-to-run spread", "", colmap_spread(reps)]
+    cols = [(n, l) for n, l in [("blas", "ours (BLAS, default)"), ("final", "ours final"),
+                                ("hybrid_best", "hybrid, fast + all options"),
+                                ("hybrid_final", "hybrid final"), ("colmap", "COLMAP")] if n in have]
+    md += ["", "## Per scene: AUC@5 (registered / images)", "", per_scene_table(cols)]
     (RES / "SUMMARY.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 

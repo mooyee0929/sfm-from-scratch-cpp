@@ -41,6 +41,9 @@ CONFIGS: dict[str, dict] = {
                  note="blocked-sgemm matcher (bit-identical matches), default mapper"),
     "colmap": dict(note="COLMAP 4 (pycolmap) CPU SIFT, exhaustive matching, incremental mapper"),
 }
+# COLMAP's multi-threaded matching and RANSAC are not deterministic: repeat it to show the spread.
+for _r in (2, 3):
+    CONFIGS[f"colmap_r{_r}"] = dict(note=f"COLMAP 4, repeat {_r} of the same run")
 
 
 def add_config(name: str, reuse: str, mapper: list[str], note: str, init: str | None = None) -> None:
@@ -201,8 +204,8 @@ def main() -> None:
         res["meta"] = meta
         for scene in scenes:
             sd = args.data / scene
-            if name == "colmap":
-                model = args.work / scene / "colmap"
+            if name == "colmap" or name.startswith("colmap_r"):
+                model = args.work / scene / name
                 run = run_colmap(sd, model, args.threads)
                 entry = {"run": run, "eval": evaluate(sd / "dslr_calibration_undistorted",
                                                       model / "model")}
