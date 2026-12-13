@@ -1,0 +1,8 @@
+data/
+work/
+build*/
+results/logs/
+.git/
+**/__pycache__/
+.pytest_cache/
+python/sfm_py/_sfm*.so

@@ -1,0 +1,32 @@
+[project]
+name = "sfm-py"
+version = "0.1.0"
+description = "Python side of sfm-from-scratch-cpp: SIFT front-end, COLMAP I/O, evaluation, bindings"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26",
+  "opencv-python-headless>=4.8",
+  "pillow>=10",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "scipy>=1.11", "pybind11>=2.12"]
+baselines = ["pycolmap>=3.11", "pyceres>=2.3"]
+
+[project.scripts]
+sfm-features = "sfm_py.frontend:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = { "" = "python" }
+packages = ["sfm_py"]
+
+[tool.setuptools.package-data]
+sfm_py = ["_sfm*.so"]
+
+[tool.pytest.ini_options]
+testpaths = ["python/tests"]
+pythonpath = ["python"]

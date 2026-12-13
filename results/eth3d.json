@@ -1,0 +1,427 @@
+{
+  "scenes": {
+    "courtyard": {
+      "ours": {
+        "run": {
+          "num_images": 38,
+          "num_registered": 38,
+          "num_points": 41920,
+          "mean_reproj_error_px": 0.207833,
+          "mean_track_length": 3.25286,
+          "num_pairs_input": 701,
+          "num_pairs_verified": 439,
+          "num_tracks": 45366,
+          "init_pair": [
+            8,
+            9
+          ],
+          "num_local_ba": 36,
+          "num_global_ba": 17,
+          "seconds_verify": 5.273,
+          "seconds_mapper": 42.0198,
+          "seconds_frontend": 720.008,
+          "wall_seconds": 762.8952939939991,
+          "returncode": 0
+        },
+        "eval": {
+          "num_gt_images": 38,
+          "num_registered": 38,
+          "num_points": 41920,
+          "auc5": 0.9680731293929739,
+          "auc10": 0.9840365646964869,
+          "median_pair_error_deg": 0.10191321982511316,
+          "median_center_error_m": 0.007632604879953473,
+          "mean_center_error_m": 0.009360962373837715
+        }
+      },
+      "colmap": {
+        "run": {
+          "extract_seconds": 31.442787604999467,
+          "match_seconds": 28.42054125300001,
+          "mapper_seconds": 47.59924137100006,
+          "wall_seconds": 107.46257022899954,
+          "num_models": 1
+        },
+        "eval": {
+          "num_gt_images": 38,
+          "num_registered": 38,
+          "num_points": 29030,
+          "auc5": 0.9848927488460808,
+          "auc10": 0.9924463744230405,
+          "median_pair_error_deg": 0.04331744908053577,
+          "median_center_error_m": 0.0034305834332841794,
+          "mean_center_error_m": 0.004298811886489041
+        }
+      },
+      "colmap-1model": {
+        "eval": {
+          "num_gt_images": 38,
+          "num_registered": 38,
+          "num_points": 28983,
+          "auc5": 0.9823138872232084,
+          "auc10": 0.9911569436116041,
+          "median_pair_error_deg": 0.04730709367236654,
+          "median_center_error_m": 0.0039082466936372455,
+          "mean_center_error_m": 0.00507532590361737
+        },
+        "run": {
+          "wall_seconds": 108.0,
+          "note": "multiple_models=False (earlier run, job 920562)"
+        }
+      }
+    },
+    "meadow": {
+      "ours": {
+        "run": {
+          "num_images": 15,
+          "num_registered": 14,
+          "num_points": 1802,
+          "mean_reproj_error_px": 0.333939,
+          "mean_track_length": 2.43341,
+          "num_pairs_input": 90,
+          "num_pairs_verified": 58,
+          "num_tracks": 2722,
+          "init_pair": [
+            0,
+            13
+          ],
+          "num_local_ba": 12,
+          "num_global_ba": 11,
+          "seconds_verify": 0.235553,
+          "seconds_mapper": 0.633221,
+          "seconds_frontend": 118.21,
+          "wall_seconds": 119.1293627849991,
+          "returncode": 0
+        },
+        "eval": {
+          "num_gt_images": 15,
+          "num_registered": 14,
+          "num_points": 1802,
+          "auc5": 0.7601031259376293,
+          "auc10": 0.8133848963021479,
+          "median_pair_error_deg": 0.611568053401849,
+          "median_center_error_m": 0.04629674185945074,
+          "mean_center_error_m": 0.045738255937300985
+        }
+      },
+      "colmap": {
+        "run": {
+          "extract_seconds": 10.749532525999712,
+          "match_seconds": 5.099163496000074,
+          "mapper_seconds": 5.809768422999696,
+          "wall_seconds": 21.65846444499948,
+          "num_models": 1
+        },
+        "eval": {
+          "num_gt_images": 15,
+          "num_registered": 14,
+          "num_points": 842,
+          "auc5": 0.8131778134889119,
+          "auc10": 0.8399222400777893,
+          "median_pair_error_deg": 0.12137541166497011,
+          "median_center_error_m": 0.01992143714655452,
+          "mean_center_error_m": 0.02873495629661212
+        }
+      },
+      "colmap-1model": {
+        "eval": {
+          "num_gt_images": 15,
+          "num_registered": 14,
+          "num_points": 848,
+          "auc5": 0.8131590535805312,
+          "auc10": 0.8399128601235988,
+          "median_pair_error_deg": 0.09040208817544655,
+          "median_center_error_m": 0.022412846049030925,
+          "mean_center_error_m": 0.02880206977217284
+        },
+        "run": {
+          "wall_seconds": 24.0,
+          "note": "multiple_models=False (earlier run, job 920562)"
+        }
+      }
+    },
+    "office": {
+      "ours": {
+        "run": {
+          "num_images": 26,
+          "num_registered": 26,
+          "num_points": 3412,
+          "mean_reproj_error_px": 0.396038,
+          "mean_track_length": 2.87309,
+          "num_pairs_input": 163,
+          "num_pairs_verified": 140,
+          "num_tracks": 3774,
+          "init_pair": [
+            0,
+            21
+          ],
+          "num_local_ba": 24,
+          "num_global_ba": 15,
+          "seconds_verify": 0.194025,
+          "seconds_mapper": 11.4644,
+          "seconds_frontend": 7.26957,
+          "wall_seconds": 18.841441114996996,
+          "returncode": 0
+        },
+        "eval": {
+          "num_gt_images": 26,
+          "num_registered": 26,
+          "num_points": 3412,
+          "auc5": 0.8528156957260713,
+          "auc10": 0.9225104110788586,
+          "median_pair_error_deg": 0.35667226920620604,
+          "median_center_error_m": 0.0026399846074700844,
+          "mean_center_error_m": 0.0037842363464492537
+        }
+      },
+      "colmap": {
+        "run": {
+          "extract_seconds": 12.909973260999323,
+          "match_seconds": 7.166225850000046,
+          "mapper_seconds": 9.696902100000443,
+          "wall_seconds": 29.773101210999812,
+          "num_models": 2
+        },
+        "eval": {
+          "num_gt_images": 26,
+          "num_registered": 20,
+          "num_points": 1278,
+          "auc5": 0.5411970805823405,
+          "auc10": 0.5629062325988625,
+          "median_pair_error_deg": 0.7130293463788623,
+          "median_center_error_m": 0.0012512945385342168,
+          "mean_center_error_m": 0.0020749768618474286
+        }
+      },
+      "colmap-1model": {
+        "eval": {
+          "num_gt_images": 26,
+          "num_registered": 7,
+          "num_points": 548,
+          "auc5": 0.057476426491011146,
+          "auc10": 0.061045905553197874,
+          "median_pair_error_deg": Infinity,
+          "median_center_error_m": 0.002736209467213766,
+          "mean_center_error_m": 0.003192291850888856
+        },
+        "run": {
+          "wall_seconds": 22.0,
+          "note": "multiple_models=False (earlier run, job 920562)"
+        }
+      }
+    },
+    "pipes": {
+      "ours": {
+        "run": {
+          "num_images": 14,
+          "num_registered": 14,
+          "num_points": 3126,
+          "mean_reproj_error_px": 0.314236,
+          "mean_track_length": 2.48273,
+          "num_pairs_input": 71,
+          "num_pairs_verified": 44,
+          "num_tracks": 3241,
+          "init_pair": [
+            0,
+            9
+          ],
+          "num_local_ba": 12,
+          "num_global_ba": 11,
+          "seconds_verify": 0.203385,
+          "seconds_mapper": 10.6976,
+          "seconds_frontend": 7.88712,
+          "wall_seconds": 18.68338917499932,
+          "returncode": 0
+        },
+        "eval": {
+          "num_gt_images": 14,
+          "num_registered": 14,
+          "num_points": 3126,
+          "auc5": 0.9590702269012821,
+          "auc10": 0.9795351134506409,
+          "median_pair_error_deg": 0.13232203664534178,
+          "median_center_error_m": 0.00293555203219375,
+          "mean_center_error_m": 0.0026669049748696025
+        }
+      },
+      "colmap": {
+        "run": {
+          "extract_seconds": 8.049475449000056,
+          "match_seconds": 1.9947167199998148,
+          "mapper_seconds": 5.768374119999862,
+          "wall_seconds": 15.812566288999733,
+          "num_models": 1
+        },
+        "eval": {
+          "num_gt_images": 14,
+          "num_registered": 11,
+          "num_points": 1116,
+          "auc5": 0.5837859293625622,
+          "auc10": 0.5940907668790835,
+          "median_pair_error_deg": 0.27934653938463055,
+          "median_center_error_m": 0.0018629007418174747,
+          "mean_center_error_m": 0.002199446667606275
+        }
+      },
+      "colmap-1model": {
+        "eval": {
+          "num_gt_images": 14,
+          "num_registered": 14,
+          "num_points": 1222,
+          "auc5": 0.9768423847580369,
+          "auc10": 0.9884211923790185,
+          "median_pair_error_deg": 0.08782752478318846,
+          "median_center_error_m": 0.0014869277101539093,
+          "mean_center_error_m": 0.001722632440625234
+        },
+        "run": {
+          "wall_seconds": 15.0,
+          "note": "multiple_models=False (earlier run, job 920562)"
+        }
+      }
+    },
+    "relief": {
+      "ours": {
+        "run": {
+          "num_images": 31,
+          "num_registered": 31,
+          "num_points": 24581,
+          "mean_reproj_error_px": 0.254549,
+          "mean_track_length": 4.06135,
+          "num_pairs_input": 385,
+          "num_pairs_verified": 275,
+          "num_tracks": 26005,
+          "init_pair": [
+            1,
+            2
+          ],
+          "num_local_ba": 29,
+          "num_global_ba": 16,
+          "seconds_verify": 0.774832,
+          "seconds_mapper": 49.0091,
+          "seconds_frontend": 153.892,
+          "wall_seconds": 203.3541948050006,
+          "returncode": 0
+        },
+        "eval": {
+          "num_gt_images": 31,
+          "num_registered": 31,
+          "num_points": 24581,
+          "auc5": 0.9793628339962501,
+          "auc10": 0.989681416998125,
+          "median_pair_error_deg": 0.0773980394201505,
+          "median_center_error_m": 0.0025702941408724846,
+          "mean_center_error_m": 0.0026946606044912914
+        }
+      },
+      "colmap": {
+        "run": {
+          "extract_seconds": 16.059091332000207,
+          "match_seconds": 11.403649296999902,
+          "mapper_seconds": 34.44162098099969,
+          "wall_seconds": 61.904361609999796,
+          "num_models": 1
+        },
+        "eval": {
+          "num_gt_images": 31,
+          "num_registered": 31,
+          "num_points": 17154,
+          "auc5": 0.9868494272135351,
+          "auc10": 0.9934247136067675,
+          "median_pair_error_deg": 0.05232932139757974,
+          "median_center_error_m": 0.0012067380450983588,
+          "mean_center_error_m": 0.0014249378495716056
+        }
+      },
+      "colmap-1model": {
+        "eval": {
+          "num_gt_images": 31,
+          "num_registered": 31,
+          "num_points": 17188,
+          "auc5": 0.9860622719225919,
+          "auc10": 0.993031135961296,
+          "median_pair_error_deg": 0.058158264998093304,
+          "median_center_error_m": 0.0012770118218155117,
+          "mean_center_error_m": 0.0015145207701470593
+        },
+        "run": {
+          "wall_seconds": 62.0,
+          "note": "multiple_models=False (earlier run, job 920562)"
+        }
+      }
+    },
+    "terrace": {
+      "ours": {
+        "run": {
+          "num_images": 23,
+          "num_registered": 23,
+          "num_points": 12076,
+          "mean_reproj_error_px": 0.309906,
+          "mean_track_length": 2.83206,
+          "num_pairs_input": 182,
+          "num_pairs_verified": 114,
+          "num_tracks": 13914,
+          "init_pair": [
+            1,
+            2
+          ],
+          "num_local_ba": 21,
+          "num_global_ba": 14,
+          "seconds_verify": 0.631027,
+          "seconds_mapper": 16.3594,
+          "seconds_frontend": 130.715,
+          "wall_seconds": 147.4414380620001,
+          "returncode": 0
+        },
+        "eval": {
+          "num_gt_images": 23,
+          "num_registered": 23,
+          "num_points": 12076,
+          "auc5": 0.97477687971979,
+          "auc10": 0.987388439859895,
+          "median_pair_error_deg": 0.10968704879310441,
+          "median_center_error_m": 0.003948272385641651,
+          "mean_center_error_m": 0.004050854893869393
+        }
+      },
+      "colmap": {
+        "run": {
+          "extract_seconds": 21.599225250000018,
+          "match_seconds": 8.882654867999918,
+          "mapper_seconds": 12.255421947000286,
+          "wall_seconds": 42.73730206500022,
+          "num_models": 1
+        },
+        "eval": {
+          "num_gt_images": 23,
+          "num_registered": 23,
+          "num_points": 6678,
+          "auc5": 0.9856716976457556,
+          "auc10": 0.9928358488228779,
+          "median_pair_error_deg": 0.05551840841463537,
+          "median_center_error_m": 0.002009808570556352,
+          "mean_center_error_m": 0.0024503427299897053
+        }
+      },
+      "colmap-1model": {
+        "eval": {
+          "num_gt_images": 23,
+          "num_registered": 2,
+          "num_points": 30,
+          "auc5": 0.003296117884583536,
+          "auc10": 0.0036243435272720046,
+          "median_pair_error_deg": Infinity,
+          "median_center_error_m": null,
+          "mean_center_error_m": null
+        },
+        "run": {
+          "wall_seconds": 32.0,
+          "note": "multiple_models=False (earlier run, job 920562)"
+        }
+      }
+    }
+  },
+  "meta": {
+    "pycolmap_version": "4.2.1"
+  }
+}
