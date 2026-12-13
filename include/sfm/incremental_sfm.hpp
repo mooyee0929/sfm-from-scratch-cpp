@@ -63,6 +63,11 @@ struct IncrementalOptions {
   // changes by less than final_change_ratio (0: never stop early).
   int final_refinements = 2;
   double final_change_ratio = 0.0;
+  // refine_from_poses: number of global BA rounds while the outlier threshold
+  // shrinks geometrically from 16x to 1x max_reproj_error_px, and the BA
+  // iterations of every round but the last (which uses global_ba_iterations).
+  int hybrid_rounds = 5;
+  int hybrid_round_iterations = 50;
   int num_threads = 4;
   bool verbose = true;
   uint64_t seed = 0;

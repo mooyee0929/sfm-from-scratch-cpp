@@ -714,10 +714,12 @@ bool Mapper::from_poses(const std::map<std::string, SE3>& init_poses) {
   // Shrinking outlier threshold: the initial poses are a few degrees off, so the
   // first triangulation needs a wide gate.
   const double final_thr = opts_.max_reproj_error_px;
-  for (const double mult : {16.0, 8.0, 4.0, 2.0, 1.0}) {
+  const int rounds = std::max(1, opts_.hybrid_rounds);
+  for (int r = 0; r < rounds; ++r) {
+    const double mult = rounds == 1 ? 1.0 : std::pow(16.0, static_cast<double>(rounds - 1 - r) / (rounds - 1));
     opts_.max_reproj_error_px = mult * final_thr;
     for (int idx : reg) triangulate_image(idx);
-    global_ba(opts_.global_ba_iterations);
+    global_ba(r + 1 < rounds ? opts_.hybrid_round_iterations : opts_.global_ba_iterations);
     log("from poses: threshold %.1f px, %zu points\n", opts_.max_reproj_error_px, rec_.points.size());
   }
   opts_.max_reproj_error_px = final_thr;

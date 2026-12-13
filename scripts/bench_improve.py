@@ -150,6 +150,9 @@ def run_config(name: str, scene_dir: Path, work: Path, threads: int) -> dict:
     if frontend_stats is None and (out / "features.json").exists():
         frontend_stats = json.loads((out / "features.json").read_text())
     stats["frontend"] = frontend_stats
+    if cfg.get("init"):
+        init_stats = work / scene_dir.name / cfg["init"] / "pi3_stats.json"
+        stats["init_stats"] = json.loads(init_stats.read_text()) if init_stats.exists() else None
     stats["wall_seconds"] = wall
     stats["returncode"] = proc.returncode
     return {"run": stats, "eval": evaluate(calib, out)}
