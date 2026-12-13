@@ -1,5 +1,4 @@
-# GitHub Actions workflow. Move to .github/workflows/ci.yml to enable it (pushing that path
-# needs a token with the `workflow` scope, which the token used to create this branch lacked).
+# Build and test on Linux and macOS.
 name: ci
 
 on:
@@ -11,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-14]
+        os: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
