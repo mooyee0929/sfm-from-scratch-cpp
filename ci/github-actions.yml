@@ -1,0 +1,38 @@
+# GitHub Actions workflow. Move to .github/workflows/ci.yml to enable it (pushing that path
+# needs a token with the `workflow` scope, which the token used to create this branch lacked).
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-14]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libeigen3-dev
+
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: brew install eigen libomp
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python packages
+        run: pip install numpy opencv-python-headless pillow pytest scipy pybind11
+
+      - name: Build
+        run: make build JOBS=3 PYTHON=python
+
+      - name: Test
+        run: make test JOBS=3 PYTHON=python
