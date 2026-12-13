@@ -2,6 +2,7 @@
 //
 //   bal_bench <problem.txt> [--solver auto|dense|sparse] [--huber DELTA]
 //             [--max-iters N] [--threads N] [--out result.json] [--verbose]
+//             [--export-colmap DIR]   (write the initial problem as a COLMAP model and exit)
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -10,6 +11,7 @@
 
 #include "sfm/bal.hpp"
 #include "sfm/bundle_adjustment.hpp"
+#include "sfm/colmap_io.hpp"
 
 using namespace sfm;
 
@@ -18,7 +20,7 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "usage: %s problem.txt [options]\n", argv[0]);
     return 1;
   }
-  std::string path = argv[1], out_path, solver = "auto";
+  std::string path = argv[1], out_path, solver = "auto", export_dir;
   BAOptions opt;
   for (int i = 2; i < argc; ++i) {
     const std::string a = argv[i];
@@ -35,6 +37,7 @@ int main(int argc, char** argv) {
     else if (a == "--threads") opt.num_threads = std::stoi(next());
     else if (a == "--out") out_path = next();
     else if (a == "--verbose") opt.verbose = true;
+    else if (a == "--export-colmap") export_dir = next();
     else {
       std::fprintf(stderr, "unknown option %s\n", a.c_str());
       return 1;
@@ -44,6 +47,12 @@ int main(int argc, char** argv) {
   else if (solver == "sparse") opt.linear_solver = LinearSolver::kSparseSchur;
 
   BAProblem p = load_bal(path);
+  if (!export_dir.empty()) {
+    Reconstruction rec = bal_to_reconstruction(p);
+    write_colmap_text(rec, export_dir);
+    std::printf("{\"exported\": \"%s\", \"initial_cost\": %.10e}\n", export_dir.c_str(), ba_cost(p));
+    return 0;
+  }
   const JacobianCheck jc = check_jacobians(p, 2000, 1e-6);
   const BASummary s = bundle_adjust(&p, opt);
 
