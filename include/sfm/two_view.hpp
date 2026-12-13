@@ -34,6 +34,15 @@ Mat3 fundamental_8point(const std::vector<Vec2>& x1, const std::vector<Vec2>& x2
 // essential manifold (singular values (1, 1, 0)).
 Mat3 essential_8point(const std::vector<Vec2>& x1, const std::vector<Vec2>& x2);
 
+// Five-point essential matrix solver (minimal case, 5 correspondences in
+// normalized coordinates). Returns up to 10 real solutions. The null space of
+// the epipolar constraints gives E = x X + y Y + z Z + W; det(E) = 0 and
+// 2 E E^T E - tr(E E^T) E = 0 give 10 cubics in (x, y, z). Gauss-Jordan
+// elimination of their 10 x 20 coefficient matrix expresses every cubic
+// monomial in the basis {x^2, xy, xz, y^2, yz, z^2, x, y, z, 1}, which yields
+// the action matrix of multiplication by x; its eigenvectors are the roots.
+std::vector<Mat3> essential_5point(const std::vector<Vec2>& x1, const std::vector<Vec2>& x2);
+
 // Normalized DLT homography x2 ~ H x1 from >= 4 correspondences.
 Mat3 homography_dlt(const std::vector<Vec2>& x1, const std::vector<Vec2>& x2);
 
@@ -53,7 +62,8 @@ std::optional<Mat3> estimate_fundamental_ransac(const std::vector<Vec2>& x1,
                                                 const std::vector<Vec2>& x2,
                                                 const RansacOptions& opts, RansacReport* report);
 // Inputs are normalized image coordinates; threshold is in normalized units
-// (pixel threshold / focal length).
+// (pixel threshold / focal length). Minimal samples use the 5-point solver,
+// the inlier refit uses the 8-point algorithm.
 std::optional<Mat3> estimate_essential_ransac(const std::vector<Vec2>& x1,
                                               const std::vector<Vec2>& x2,
                                               const RansacOptions& opts, RansacReport* report);

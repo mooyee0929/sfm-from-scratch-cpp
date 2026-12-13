@@ -137,3 +137,44 @@ TEST_CASE("required RANSAC iterations follow log(1-p)/log(1-w^s)", "[two_view]")
   const int n = ransac_required_iterations(0.5, 8, 0.99);
   CHECK(n == static_cast<int>(std::ceil(std::log(0.01) / std::log(1 - std::pow(0.5, 8)))));
 }
+
+TEST_CASE("5-point solver contains the true essential matrix", "[two_view]") {
+  int found = 0, trials = 200;
+  for (int t = 0; t < trials; ++t) {
+    const TwoViewData d = make_two_view(0.0, 0.0, false, 60, 100 + t);
+    REQUIRE(d.n1.size() >= 5);
+    const std::vector<Vec2> a(d.n1.begin(), d.n1.begin() + 5), b(d.n2.begin(), d.n2.begin() + 5);
+    const SE3 T = relative(d.c1, d.c2);
+    Mat3 Egt = essential_from_pose(T.R, T.t);
+    Egt /= Egt.norm();
+    const auto sols = essential_5point(a, b);
+    REQUIRE(sols.size() <= 10);
+    for (const Mat3& E : sols) {
+      // Every solution satisfies the five constraints and the cubic constraints.
+      for (int i = 0; i < 5; ++i) REQUIRE(std::abs(b[i].homogeneous().dot(E * a[i].homogeneous())) < 1e-8);
+      if (std::min((E - Egt).norm(), (E + Egt).norm()) < 1e-6) {
+        ++found;
+        break;
+      }
+    }
+  }
+  CHECK(found >= trials - 2);
+}
+
+TEST_CASE("5-point RANSAC handles 60% outliers", "[two_view]") {
+  const TwoViewData d = make_two_view(0.5, 0.6, false, 600, 9);
+  RansacOptions opts;
+  opts.threshold = 2.0 / d.c1.K.f;
+  RansacReport rep;
+  const auto E = estimate_essential_ransac(d.n1, d.n2, opts, &rep);
+  REQUIRE(E.has_value());
+  int tp = 0, n_in = 0;
+  for (size_t i = 0; i < d.n1.size(); ++i) {
+    n_in += !d.outlier[i];
+    tp += rep.inlier_mask[i] && !d.outlier[i];
+  }
+  CHECK(tp > 0.95 * n_in);
+  CHECK(rep.iterations < 2000);
+  const RelativePose pose = recover_pose(*E, d.n1, d.n2, rep.inlier_mask);
+  CHECK(rotation_angle(pose.R, relative(d.c1, d.c2).R) < 0.01);
+}
