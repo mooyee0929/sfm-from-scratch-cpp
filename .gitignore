@@ -8,3 +8,5 @@ __pycache__/
 results/*.log
 results/logs/
 python/sfm_py/_sfm*.so
+.pytest_cache/
+build-py/

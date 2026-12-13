@@ -66,7 +66,8 @@ class Mapper {
   void local_ba(int idx);
   void global_ba(int iterations);
   void run_ba(const std::vector<int>& variable_images, const std::vector<int>& point_ids,
-              int iterations);
+              int iterations, bool global);
+  double search_focal(const std::vector<Intrinsics>& Ks);
   int filter_points(const std::vector<int>& point_ids);
   void add_observation(int pid, int idx, int kp);
   void finalize_colors();
@@ -242,7 +243,10 @@ int Mapper::triangulate_image(int idx) {
 }
 
 void Mapper::run_ba(const std::vector<int>& variable_images, const std::vector<int>& point_ids,
-                    int iterations) {
+                    int iterations, bool global) {
+  // Intrinsics are refined only in global BA once the model is well constrained.
+  const bool refine = opts_.refine_intrinsics && global &&
+                      rec_.num_registered() >= opts_.refine_intrinsics_min_images;
   BAProblem p;
   std::unordered_map<int, int> cam_index;  // image idx -> problem camera
   std::vector<int> cam_image;
@@ -278,8 +282,10 @@ void Mapper::run_ba(const std::vector<int>& variable_images, const std::vector<i
       p.hold_camera_constant(static_cast<int>(c));
       continue;
     }
-    if (!opts_.refine_intrinsics) {
+    if (!refine) {
       p.camera_constant[c][6] = p.camera_constant[c][7] = p.camera_constant[c][8] = true;
+    } else if (!opts_.refine_k2) {
+      p.camera_constant[c][8] = true;
     }
     if (idx == init_j_) {
       // Fix the scale gauge: hold the largest translation component.
@@ -299,13 +305,13 @@ void Mapper::run_ba(const std::vector<int>& variable_images, const std::vector<i
     const int idx = cam_image[c];
     if (!variable.count(idx)) continue;
     image(idx).pose = p.poses[c];
-    if (opts_.refine_intrinsics) {
+    if (refine) {
       auto& fs = focal_sum[image(idx).camera_id];
       fs.first += p.intrinsics[c].f;
       fs.second += 1;
     }
   }
-  if (opts_.refine_intrinsics) {
+  if (refine) {
     // Images sharing a camera model get the mean of their refined focal.
     for (const auto& [cid, fs] : focal_sum) rec_.cameras.at(cid).K.f = fs.first / fs.second;
     for (size_t c = 0; c < p.poses.size(); ++c) {
@@ -379,7 +385,7 @@ void Mapper::local_ba(int idx) {
     for (int pid : image(li).point3d)
       if (pid >= 0) pts.insert(pid);
   point_ids.assign(pts.begin(), pts.end());
-  run_ba(local, point_ids, opts_.local_ba_iterations);
+  run_ba(local, point_ids, opts_.local_ba_iterations, false);
   filter_points(point_ids);
   ++st_.num_local_ba;
 }
@@ -389,7 +395,7 @@ void Mapper::global_ba(int iterations) {
   for (const auto& [id, im] : rec_.images)
     if (im.registered) imgs.push_back(image_index(id));
   for (const auto& [pid, p] : rec_.points) pts.push_back(pid);
-  run_ba(imgs, pts, iterations);
+  run_ba(imgs, pts, iterations, true);
   filter_points(pts);
   // Re-triangulate tracks that could not be triangulated (or were filtered)
   // earlier, now that the poses are refined.
@@ -467,6 +473,54 @@ void Mapper::finalize_colors() {
   }
 }
 
+double Mapper::search_focal(const std::vector<Intrinsics>& Ks) {
+  // Best-matched pairs between images whose focal length is unknown.
+  std::vector<int> order;
+  for (size_t p = 0; p < db_.pairs.size(); ++p) {
+    const auto& fm = db_.pairs[p];
+    if (db_.images[fm.i].focal_prior <= 0 && db_.images[fm.j].focal_prior <= 0)
+      order.push_back(static_cast<int>(p));
+  }
+  if (order.empty()) return 0.0;
+  std::sort(order.begin(), order.end(), [&](int a, int b) {
+    return db_.pairs[a].matches.size() > db_.pairs[b].matches.size();
+  });
+  order.resize(std::min<size_t>(order.size(), static_cast<size_t>(opts_.focal_search_pairs)));
+  const int steps = std::max(2, opts_.focal_search_steps);
+  std::vector<int> score(steps, 0);
+  std::vector<double> factors(steps);
+  for (int k = 0; k < steps; ++k) {
+    const double a = std::log(opts_.focal_search_min_factor), b = std::log(opts_.focal_search_max_factor);
+    factors[k] = std::exp(a + (b - a) * k / (steps - 1));
+  }
+#pragma omp parallel for schedule(dynamic) num_threads(std::max(1, opts_.num_threads))
+  for (int k = 0; k < steps; ++k) {
+    int total = 0;
+    for (int p : order) {
+      const auto& fm = db_.pairs[p];
+      Intrinsics Ki = Ks[fm.i], Kj = Ks[fm.j];
+      Ki.f = factors[k] * std::max(db_.images[fm.i].width, db_.images[fm.i].height);
+      Kj.f = factors[k] * std::max(db_.images[fm.j].width, db_.images[fm.j].height);
+      std::vector<Vec2> n1, n2;
+      for (const auto& m : fm.matches) {
+        n1.push_back(Ki.unproject(db_.images[fm.i].keypoints[m[0]]));
+        n2.push_back(Kj.unproject(db_.images[fm.j].keypoints[m[1]]));
+      }
+      RansacOptions ro;
+      ro.threshold = opts_.verify_max_error_px / (0.5 * (Ki.f + Kj.f));
+      ro.max_iterations = 2000;
+      ro.seed = opts_.seed + 7 * static_cast<uint64_t>(p);
+      RansacReport rep;
+      if (estimate_essential_ransac(n1, n2, ro, &rep)) total += rep.num_inliers;
+    }
+    score[k] = total;
+  }
+  const int best = static_cast<int>(std::max_element(score.begin(), score.end()) - score.begin());
+  log("focal search: best factor %.3f (%d inliers on %zu pairs)\n", factors[best], score[best],
+      order.size());
+  return factors[best];
+}
+
 Reconstruction Mapper::run(IncrementalStats* stats) {
   const auto t0 = Clock::now();
   const int n = static_cast<int>(db_.images.size());
@@ -497,6 +551,22 @@ Reconstruction Mapper::run(IncrementalStats* stats) {
     Ks[i] = rec_.cameras.at(cid).K;
   }
   tried_and_failed_.assign(n, 0);
+
+  bool unknown_focal = false;
+  for (const auto& fi : db_.images) unknown_focal |= fi.focal_prior <= 0;
+  if (unknown_focal && opts_.focal_search) {
+    const double factor = search_focal(Ks);
+    if (factor > 0) {
+      st_.focal_search_factor = factor;
+      for (int i = 0; i < n; ++i) {
+        const FeatureImage& fi = db_.images[i];
+        if (fi.focal_prior > 0) continue;
+        CameraModel& cm = rec_.cameras.at(fi.camera_group + 1);
+        cm.K.f = factor * std::max(fi.width, fi.height);
+        Ks[i] = cm.K;
+      }
+    }
+  }
 
   const auto tv = Clock::now();
   pairs_ = verify_pairs(db_, Ks, opts_);

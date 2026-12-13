@@ -1,7 +1,8 @@
 // Command-line front door.
 //
 //   sfm reconstruct <image_dir> -o <model_dir> [--calibration DIR] [--max-size N]
-//                   [--num-features N] [--refine-intrinsics] [--threads N] [--quiet]
+//                   [--num-features N] [--focal-px F] [--refine-intrinsics]
+//                   [--no-focal-search] [--threads N] [--quiet]
 //       Runs the Python SIFT front-end (python -m sfm_py.frontend), then the
 //       C++ incremental mapper; writes a COLMAP text model + stats.json.
 //   sfm map <features.bin> -o <model_dir> [--refine-intrinsics] [--threads N] [--quiet]
@@ -43,7 +44,8 @@ int usage() {
   std::fprintf(stderr,
                "usage:\n"
                "  sfm reconstruct <image_dir> -o <model_dir> [--calibration DIR] [--max-size N]\n"
-               "                  [--num-features N] [--refine-intrinsics] [--threads N] [--quiet]\n"
+               "                  [--num-features N] [--focal-px F] [--refine-intrinsics]\n"
+               "                  [--no-focal-search] [--threads N] [--quiet]\n"
                "  sfm map <features.bin> -o <model_dir> [--refine-intrinsics] [--threads N] "
                "[--quiet]\n");
   return 1;
@@ -63,6 +65,7 @@ void write_stats(const IncrementalStats& s, const std::string& path, double fron
     << "  \"init_pair\": [" << s.init_i << ", " << s.init_j << "],\n"
     << "  \"num_local_ba\": " << s.num_local_ba << ",\n"
     << "  \"num_global_ba\": " << s.num_global_ba << ",\n"
+    << "  \"focal_search_factor\": " << s.focal_search_factor << ",\n"
     << "  \"seconds_verify\": " << s.seconds_verify << ",\n"
     << "  \"seconds_mapper\": " << s.seconds_total << ",\n"
     << "  \"seconds_frontend\": " << frontend_seconds << "\n"
@@ -75,7 +78,7 @@ int main(int argc, char** argv) {
   if (argc < 3) return usage();
   const std::string cmd = argv[1];
   const std::string input = argv[2];
-  std::string out_dir, calibration;
+  std::string out_dir, calibration, focal_px;
   int max_size = 1600, num_features = 12000;
   IncrementalOptions opts;
   for (int i = 3; i < argc; ++i) {
@@ -89,6 +92,8 @@ int main(int argc, char** argv) {
     };
     if (a == "-o" || a == "--output") out_dir = next();
     else if (a == "--calibration") calibration = next();
+    else if (a == "--focal-px") focal_px = next();
+    else if (a == "--no-focal-search") opts.focal_search = false;
     else if (a == "--max-size") max_size = std::stoi(next());
     else if (a == "--num-features") num_features = std::stoi(next());
     else if (a == "--refine-intrinsics") opts.refine_intrinsics = true;
@@ -111,6 +116,7 @@ int main(int argc, char** argv) {
                           " --num-features " + std::to_string(num_features) + " --threads " +
                           std::to_string(opts.num_threads);
     if (!calibration.empty()) command += " --calibration " + shell_quote(calibration);
+    if (!focal_px.empty()) command += " --focal-px " + shell_quote(focal_px);
     const auto t0 = std::chrono::steady_clock::now();
     if (std::system(command.c_str()) != 0) {
       std::fprintf(stderr, "feature front-end failed: %s\n", command.c_str());

@@ -167,3 +167,27 @@ TEST_CASE("BAL problems survive the COLMAP conversion with identical residuals",
   REQUIRE(q.observations.size() == p.observations.size());
   CHECK(std::abs(ba_cost(q) - ba_cost(p)) < 1e-9 * ba_cost(p));
 }
+
+TEST_CASE("unknown focal length: grid search + BA refinement recover it", "[sfm]") {
+  SyntheticOptions o;
+  o.num_cameras = 10;
+  o.num_points = 1500;
+  o.arc = 1.6;
+  o.pixel_noise = 0.5;
+  o.seed = 123;
+  const SyntheticScene s = make_synthetic_scene(o);
+  FeatureDatabase db = make_database(s, 0.1, 3);
+  for (auto& im : db.images) im.focal_prior = 0.0;  // no EXIF, no calibration
+  IncrementalOptions opts;
+  opts.verbose = false;
+  opts.refine_intrinsics = true;
+  IncrementalStats st;
+  const Reconstruction rec = incremental_sfm(db, opts, &st);
+  const double f_true = s.cameras[0].K.f;  // 1000 px, image 1280 x 960
+  INFO("search factor " << st.focal_search_factor);
+  CHECK(std::abs(st.focal_search_factor * 1280.0 - f_true) < 0.1 * f_true);
+  REQUIRE(st.num_registered == o.num_cameras);
+  const double f_est = rec.cameras.begin()->second.K.f;
+  INFO("refined focal " << f_est);
+  CHECK(std::abs(f_est - f_true) < 0.01 * f_true);
+}

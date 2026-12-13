@@ -29,8 +29,11 @@ build/sfm reconstruct path/to/images -o out/model
 # With known intrinsics (COLMAP cameras.txt + images.txt, e.g. ETH3D):
 build/sfm reconstruct data/eth3d/pipes/images -o out/pipes \
     --calibration data/eth3d/pipes/dslr_calibration_undistorted
-# Unknown focal length: EXIF prior if present, else 1.2 * max(w, h); refine it in BA:
+# Unknown intrinsics (e.g. phone photos): EXIF focal prior if present, otherwise a grid
+# search for the focal length; f and k1 are then refined in global BA:
 build/sfm reconstruct my_photos -o out/phone --refine-intrinsics
+# ...or give the focal length (pixels of the original image) yourself:
+build/sfm reconstruct my_photos -o out/phone --refine-intrinsics --focal-px 3000
 # Mapper only, on an existing feature file:
 build/sfm map out/pipes/features.bin -o out/pipes_again
 # Rotating GIF of a model:
@@ -60,6 +63,9 @@ docker build -t sfm-from-scratch .
 docker run --rm -v $PWD/data:/work/data sfm-from-scratch sfm reconstruct /work/data/eth3d/pipes/images \
     -o /work/data/out --calibration /work/data/eth3d/pipes/dslr_calibration_undistorted
 ```
+
+CI: `ci/github-actions.yml` builds and tests on Ubuntu and macOS. To enable it, move it to
+`.github/workflows/ci.yml` (pushing workflow files needs a token with the `workflow` scope).
 
 ## Reproduce the numbers
 
@@ -111,6 +117,12 @@ then `make results`.
 * **Tracks.** Union-find over verified matches, merging the pairs with the
   most inliers first. A merge that would put two keypoints of one image into
   the same track is refused, rather than dropping the whole track afterwards.
+* **Unknown focal length.** If an image has no focal prior (no calibration, no EXIF,
+  no `--focal-px`), f = factor * max(w, h) is searched over a log grid (0.3 to 3, 31
+  steps). The factor that maximizes 5-point RANSAC inliers on the 8 best-matched
+  pairs wins. Without calibration, images with the same size and EXIF focal length
+  share a camera model. With `--refine-intrinsics`, f and k1 (k2 optionally) are
+  freed only in global BA, once at least 5 images are registered.
 * **Front-end / back-end split.** C++ OpenCV is not available on the
   development cluster, so feature extraction lives in Python and writes a
   small binary file (`features_io.hpp`). `sfm reconstruct` runs it
@@ -122,8 +134,9 @@ then `make results`.
 * Matching is exhaustive brute force, so it is O(N²) in the number of images.
 * RANSAC has a simple inlier-refit local optimization. There is no LO-RANSAC
   inner loop and no nonlinear polish of E/F.
-* Intrinsics are per camera model. With `--refine-intrinsics`, images that
-  share a model get the mean of their refined focal lengths.
+* BA has no shared-intrinsics parameter block: with `--refine-intrinsics` every
+  image refines its own copy, and images that share a camera model then get the
+  mean focal length (and the last refined k1/k2).
 * The BAL comparison runs Ceres through COLMAP's bundle adjuster (autodiff
   cost functors, quaternion manifold), not through Ceres' own BAL example.
   Both are single-threaded.

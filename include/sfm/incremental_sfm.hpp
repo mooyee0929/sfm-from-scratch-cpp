@@ -34,7 +34,16 @@ struct IncrementalOptions {
   int local_ba_iterations = 25;
   double global_ba_growth = 1.15;       // run global BA when the model grew by this factor
   int global_ba_iterations = 50;
-  bool refine_intrinsics = false;       // refine f, k1, k2 (per camera model)
+  bool refine_intrinsics = false;       // refine f and k1 (and k2 if refine_k2) in global BA
+  bool refine_k2 = false;
+  int refine_intrinsics_min_images = 5; // ...once this many images are registered
+  // Unknown focal (focal_prior <= 0): search f = factor * max(w, h) over a log grid
+  // for the value that maximizes 5-point inliers on the best-matched pairs.
+  bool focal_search = true;
+  double focal_search_min_factor = 0.3;
+  double focal_search_max_factor = 3.0;
+  int focal_search_steps = 31;
+  int focal_search_pairs = 8;
   // Default focal (pixels) relative to max(width, height) when unknown.
   double default_focal_factor = 1.2;
   int num_threads = 4;
@@ -60,6 +69,7 @@ struct IncrementalStats {
   double mean_track_length = 0.0;
   int num_local_ba = 0;
   int num_global_ba = 0;
+  double focal_search_factor = 0.0;      // 0: no search was needed
   double seconds_verify = 0.0;
   double seconds_total = 0.0;
 };

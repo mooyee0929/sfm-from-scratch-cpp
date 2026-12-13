@@ -62,7 +62,8 @@ def root_sift(desc: np.ndarray) -> np.ndarray:
 
 
 def extract(path: Path, name: str, max_size: int, num_features: int,
-            calib: tuple[float, float, float, float] | None, group: int) -> ImageFeatures:
+            calib: tuple[float, float, float, float] | None, group: int,
+            focal_px: float = 0.0) -> ImageFeatures:
     img = cv2.imread(str(path), cv2.IMREAD_COLOR)
     if img is None:
         raise RuntimeError(f"cannot read {path}")
@@ -94,7 +95,7 @@ def extract(path: Path, name: str, max_size: int, num_features: int,
             xy[:, 1] = cy + (xy[:, 1] - cy) * (fx / fy)
         focal = fx
     else:
-        focal = exif_focal_px(path, w0, h0) * scale
+        focal = (focal_px if focal_px > 0 else exif_focal_px(path, w0, h0)) * scale
         cx, cy = w / 2.0, h / 2.0
     return ImageFeatures(name, w, h, focal, cx, cy, group, xy, colors.astype(np.uint8),
                          root_sift(desc))
@@ -139,15 +140,17 @@ def list_images(image_dir: Path) -> list[Path]:
 
 
 def run(image_dir: Path, out: Path, calibration: Path | None, max_size: int, num_features: int,
-        ratio: float, min_matches: int, threads: int) -> dict:
+        ratio: float, min_matches: int, threads: int, focal_px: float = 0.0) -> dict:
     t0 = time.perf_counter()
     calib_by_name: dict[str, tuple[float, float, float, float]] = {}
+    group_by_name: dict[str, int] = {}
     names: list[str] | None = None
     if calibration is not None:
         cams = read_cameras_text(calibration / "cameras.txt")
         imgs = read_images_text(calibration / "images.txt")
         for im in imgs.values():
             c = cams[im.camera_id]
+            group_by_name[im.name] = im.camera_id  # images of one physical camera share intrinsics
             if c.model == "PINHOLE":
                 calib_by_name[im.name] = tuple(c.params[:4])
             elif c.model == "SIMPLE_PINHOLE":
@@ -164,10 +167,21 @@ def run(image_dir: Path, out: Path, calibration: Path | None, max_size: int, num
         # ETH3D names are relative to the "images" folder.
         names = [n for n in names if n in rel]
 
+    if calibration is None:
+        # Without calibration, images with the same size and EXIF focal length are
+        # assumed to come from one camera and share intrinsics.
+        keys: dict[tuple, int] = {}
+        from PIL import Image as PILImage
+
+        for n in names:
+            with PILImage.open(rel[n]) as im:  # header only, no decode
+                size = im.size
+            key = (size, round(exif_focal_px(rel[n], 1, 1), 4))
+            group_by_name[n] = keys.setdefault(key, len(keys))
     with ThreadPoolExecutor(threads) as pool:
         feats = list(pool.map(
             lambda n: extract(rel[n], n, max_size, num_features, calib_by_name.get(n),
-                              0 if calibration is not None else names.index(n)),
+                              group_by_name.get(n, names.index(n)), focal_px),
             names))
     t1 = time.perf_counter()
 
@@ -201,9 +215,11 @@ def main() -> None:
     ap.add_argument("--ratio", type=float, default=0.8)
     ap.add_argument("--min-matches", type=int, default=15)
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--focal-px", type=float, default=0.0,
+                    help="focal length in original-image pixels for all images (overrides EXIF)")
     a = ap.parse_args()
     stats = run(a.images, a.out, a.calibration, a.max_size, a.num_features, a.ratio,
-                a.min_matches, a.threads)
+                a.min_matches, a.threads, a.focal_px)
     print(stats)
 
 

@@ -56,21 +56,46 @@ def evaluate(gt_dir: Path, model_dir: Path) -> dict:
     }
 
 
-def run_ours(scene_dir: Path, out: Path, threads: int) -> dict:
+def run_ours(scene_dir: Path, out: Path, threads: int, uncalibrated: bool = False) -> dict:
     if out.exists():
         shutil.rmtree(out)
     env = dict(os.environ, SFM_PYTHON=sys.executable)
+    cmd = [str(ROOT / "build" / "sfm"), "reconstruct", str(scene_dir / "images"), "-o", str(out),
+           "--threads", str(threads)]
+    if uncalibrated:
+        cmd += ["--refine-intrinsics"]
+    else:
+        cmd += ["--calibration", str(scene_dir / "dslr_calibration_undistorted")]
     t0 = time.perf_counter()
-    proc = subprocess.run(
-        [str(ROOT / "build" / "sfm"), "reconstruct", str(scene_dir / "images"), "-o", str(out),
-         "--calibration", str(scene_dir / "dslr_calibration_undistorted"), "--threads", str(threads)],
-        env=env, capture_output=True, text=True)
+    proc = subprocess.run(cmd, env=env, capture_output=True, text=True)
     wall = time.perf_counter() - t0
     (out / "log.txt").write_text(proc.stdout + "\n" + proc.stderr)
     stats = json.loads((out / "stats.json").read_text()) if (out / "stats.json").exists() else {}
     stats["wall_seconds"] = wall
     stats["returncode"] = proc.returncode
     return stats
+
+
+def focal_errors(gt_dir: Path, model_dir: Path) -> dict:
+    """Relative error of the recovered focal length per camera of the model.
+
+    Each model camera is matched to the ground-truth camera of its images; the
+    ground-truth fx is scaled to the model camera's (resized) width."""
+    gt_cams = read_cameras_text(gt_dir / "cameras.txt")
+    gt_imgs = {im.name: im for im in read_images_text(gt_dir / "images.txt").values()}
+    cams = read_cameras_text(model_dir / "cameras.txt")
+    imgs = read_images_text(model_dir / "images.txt")
+    errs = []
+    for cid, cam in cams.items():
+        names = [im.name for im in imgs.values() if im.camera_id == cid and im.name in gt_imgs]
+        if not names:
+            continue
+        g = gt_cams[gt_imgs[names[0]].camera_id]
+        f_gt = g.params[0] * cam.width / g.width
+        errs.append(abs(cam.params[0] - f_gt) / f_gt)
+    return {"max_rel_focal_error": max(errs) if errs else None,
+            "mean_rel_focal_error": float(np.mean(errs)) if errs else None,
+            "num_cameras": len(errs)}
 
 
 def run_colmap(scene_dir: Path, out: Path, threads: int) -> dict:
@@ -82,21 +107,25 @@ def run_colmap(scene_dir: Path, out: Path, threads: int) -> dict:
     calib = scene_dir / "dslr_calibration_undistorted"
     cams = read_cameras_text(calib / "cameras.txt")
     gt_imgs = read_images_text(calib / "images.txt")
-    names = sorted(im.name for im in gt_imgs.values())
-    cam = next(iter(cams.values()))
-    assert cam.model == "PINHOLE" and len(cams) == 1, "expects one PINHOLE camera"
     db = out / "database.db"
-    reader = pycolmap.ImageReaderOptions()
-    reader.camera_model = "PINHOLE"
-    reader.camera_params = ",".join(str(p) for p in cam.params)
     fe = pycolmap.FeatureExtractionOptions()
     fe.max_image_size = 1600
     fe.num_threads = threads
     fe.sift.max_num_features = 12000
     t0 = time.perf_counter()
-    pycolmap.extract_features(db, scene_dir / "images", image_names=names,
-                              camera_mode=pycolmap.CameraMode.SINGLE, reader_options=reader,
-                              extraction_options=fe, device=pycolmap.Device.cpu)
+    # One extraction call per ground-truth camera, so that every physical
+    # camera gets its own (fixed) PINHOLE intrinsics, as in our pipeline.
+    for cam_id, cam in sorted(cams.items()):
+        assert cam.model == "PINHOLE", f"unsupported calibration model {cam.model}"
+        names = sorted(im.name for im in gt_imgs.values() if im.camera_id == cam_id)
+        if not names:
+            continue
+        reader = pycolmap.ImageReaderOptions()
+        reader.camera_model = "PINHOLE"
+        reader.camera_params = ",".join(str(p) for p in cam.params)
+        pycolmap.extract_features(db, scene_dir / "images", image_names=names,
+                                  camera_mode=pycolmap.CameraMode.SINGLE, reader_options=reader,
+                                  extraction_options=fe, device=pycolmap.Device.cpu)
     t1 = time.perf_counter()
     mo = pycolmap.FeatureMatchingOptions()
     mo.num_threads = threads
@@ -129,15 +158,30 @@ def main() -> None:
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--skip-colmap", action="store_true")
     ap.add_argument("--skip-ours", action="store_true")
+    ap.add_argument("--uncalibrated", action="store_true",
+                    help="run only ours without calibration (focal search + intrinsics refinement); "
+                         "default output results/eth3d_uncalibrated.json")
     args = ap.parse_args()
 
     scenes = args.scenes or sorted(p.name for p in args.data.iterdir() if p.is_dir())
+    if args.uncalibrated:
+        args.skip_colmap = True
+        if args.out == ap.get_default("out"):
+            args.out = ROOT / "results" / "eth3d_uncalibrated.json"
     results = json.loads(args.out.read_text()) if args.out.exists() else {"scenes": {}}
     for scene in scenes:
         sd = args.data / scene
         gt_dir = sd / "dslr_calibration_undistorted"
         entry = results["scenes"].setdefault(scene, {})
-        if not args.skip_ours:
+        if args.uncalibrated:
+            model = args.work / scene / "ours_uncalibrated"
+            stats = run_ours(sd, model, args.threads, uncalibrated=True)
+            ev = evaluate(gt_dir, model)
+            if (model / "cameras.txt").exists():
+                ev.update(focal_errors(gt_dir, model))
+            entry["ours_uncalibrated"] = {"run": stats, "eval": ev}
+            print(scene, "ours_uncalibrated", ev, flush=True)
+        elif not args.skip_ours:
             stats = run_ours(sd, args.work / scene / "ours", args.threads)
             entry["ours"] = {"run": stats, "eval": evaluate(gt_dir, args.work / scene / "ours")}
             print(scene, "ours", entry["ours"]["eval"], flush=True)
