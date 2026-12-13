@@ -74,8 +74,13 @@ Mat3 orthonormalize(const Mat3& M) {
 }
 
 double rotation_angle(const Mat3& R1, const Mat3& R2) {
-  const double c = std::clamp(((R1.transpose() * R2).trace() - 1.0) * 0.5, -1.0, 1.0);
-  return std::acos(c);
+  // atan2(sin, cos) instead of acos(cos): acos loses about half the digits near 0
+  // (an input error of 1e-16 becomes ~1.5e-8 rad), while the skew part gives sin directly.
+  const Mat3 R = R1.transpose() * R2;
+  const Vec3 w(R(2, 1) - R(1, 2), R(0, 2) - R(2, 0), R(1, 0) - R(0, 1));
+  const double s = 0.5 * w.norm();
+  const double c = 0.5 * (R.trace() - 1.0);
+  return std::atan2(s, c);
 }
 
 Mat4 SE3::matrix() const {
