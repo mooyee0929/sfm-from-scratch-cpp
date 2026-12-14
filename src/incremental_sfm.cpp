@@ -5,7 +5,10 @@
 #include <cstdarg>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
+#include <fstream>
 #include <iterator>
+#include <stdexcept>
 #include <map>
 #include <numeric>
 #include <set>
@@ -58,7 +61,8 @@ class Mapper {
   // initial pair. Otherwise every listed image starts registered at its pose
   // (e.g. from a feed-forward model) and the model is built by triangulation
   // and global BA with a shrinking outlier threshold.
-  Reconstruction run(IncrementalStats* stats, const std::map<std::string, SE3>& init_poses = {});
+  Reconstruction run(IncrementalStats* stats, const std::map<std::string, SE3>& init_poses = {},
+                     const MapExtras& extras = {});
 
  private:
   int image_id(int idx) const { return idx + 1; }
@@ -91,7 +95,9 @@ class Mapper {
 
   const FeatureDatabase& db_;
   bool from_poses(const std::map<std::string, SE3>& init_poses);
-  void final_refinement();
+  bool choose_gauge(const std::map<std::string, SE3>& init_poses);
+  bool warm_start(const Reconstruction& prev, const std::map<std::string, SE3>& init_poses);
+  void final_refinement(int iterations);
   IncrementalOptions opts_;  // a copy: from_poses changes the outlier threshold
   Reconstruction rec_;
   std::vector<VerifiedPair> pairs_;
@@ -340,7 +346,10 @@ void Mapper::run_ba(const std::vector<int>& variable_images, const std::vector<i
   bo.num_threads = opts_.num_threads;
   {
     ScopedTimer timer(global ? &st_.seconds_global_ba : &st_.seconds_local_ba);
-    bundle_adjust(&p, bo);
+    const BASummary sum = bundle_adjust(&p, bo);
+    if (global)
+      log("  global BA: %d/%d iterations (%s), %.2fs\n", sum.iterations, iterations,
+          sum.termination.c_str(), sum.total_seconds);
   }
 
   std::unordered_map<int, std::pair<double, int>> focal_sum;
@@ -673,14 +682,42 @@ double Mapper::search_focal(const std::vector<Intrinsics>& Ks) {
   return factors[best];
 }
 
-void Mapper::final_refinement() {
+void Mapper::final_refinement(int iterations) {
   for (int r = 0; r < opts_.final_refinements; ++r) {
     const size_t before = rec_.num_observations();
-    global_ba(opts_.global_ba_iterations);
+    global_ba(iterations);
     const size_t after = rec_.num_observations();
     const double change = before ? std::abs(static_cast<double>(after) - before) / before : 1.0;
     if (opts_.final_change_ratio > 0 && r >= 1 && change < opts_.final_change_ratio) break;
   }
+}
+
+// Gauge: hold the first image with an initial pose; fix the scale on the image
+// farthest from it (by the initial poses).
+bool Mapper::choose_gauge(const std::map<std::string, SE3>& init_poses) {
+  const int n = static_cast<int>(db_.images.size());
+  std::vector<int> reg;
+  std::vector<Vec3> c;
+  for (int idx = 0; idx < n; ++idx) {
+    auto it = init_poses.find(db_.images[idx].name);
+    if (it == init_poses.end()) continue;
+    reg.push_back(idx);
+    c.push_back(it->second.center());
+  }
+  if (reg.size() < 2) return false;
+  init_i_ = reg.front();
+  init_j_ = reg[1];
+  double far = -1.0;
+  for (size_t k = 1; k < reg.size(); ++k) {
+    const double d = (c[k] - c[0]).norm();
+    if (d > far) {
+      far = d;
+      init_j_ = reg[k];
+    }
+  }
+  st_.init_i = init_i_;
+  st_.init_j = init_j_;
+  return true;
 }
 
 bool Mapper::from_poses(const std::map<std::string, SE3>& init_poses) {
@@ -695,20 +732,7 @@ bool Mapper::from_poses(const std::map<std::string, SE3>& init_poses) {
     image(idx).registered = true;
     reg.push_back(idx);
   }
-  if (reg.size() < 2) return false;
-  // Gauge: hold the first image; fix the scale on the image farthest from it.
-  init_i_ = reg.front();
-  init_j_ = reg[1];
-  double far = -1.0;
-  for (int idx : reg) {
-    const double d = (image(idx).pose.center() - image(init_i_).pose.center()).norm();
-    if (idx != init_i_ && d > far) {
-      far = d;
-      init_j_ = idx;
-    }
-  }
-  st_.init_i = init_i_;
-  st_.init_j = init_j_;
+  if (!choose_gauge(init_poses)) return false;
   st_.seconds_init += seconds_since(t_init) -
                       (st_.seconds_global_ba + st_.seconds_filter + st_.seconds_triangulate - nested0);
   // Shrinking outlier threshold: the initial poses are a few degrees off, so the
@@ -742,7 +766,89 @@ bool Mapper::from_poses(const std::map<std::string, SE3>& init_poses) {
   return true;
 }
 
-Reconstruction Mapper::run(IncrementalStats* stats, const std::map<std::string, SE3>& init_poses) {
+bool Mapper::warm_start(const Reconstruction& prev, const std::map<std::string, SE3>& init_poses) {
+  const auto t_init = Clock::now();
+  const double nested0 = st_.seconds_global_ba + st_.seconds_filter + st_.seconds_triangulate;
+  if (!choose_gauge(init_poses)) return false;
+  st_.warm_start = 1;
+  const int n = static_cast<int>(db_.images.size());
+  std::unordered_map<std::string, int> idx_of;
+  for (int idx = 0; idx < n; ++idx) idx_of[db_.images[idx].name] = idx;
+  // previous image id -> database index (-1: not in this database)
+  std::unordered_map<int, int> prev_idx;
+  for (const auto& [id, im] : prev.images) {
+    auto it = idx_of.find(im.name);
+    prev_idx[id] = it == idx_of.end() ? -1 : it->second;
+  }
+  // Images that keep their pose: registered before with enough support, and the gauge images.
+  for (const auto& [id, im] : prev.images) {
+    const int idx = prev_idx[id];
+    if (idx < 0 || !im.registered) continue;
+    int obs = 0;
+    for (int pid : im.point3d) obs += pid >= 0 && prev.points.count(pid);
+    if (obs < opts_.pnp_min_inliers && idx != init_i_ && idx != init_j_) continue;
+    image(idx).pose = im.pose;
+    image(idx).registered = true;
+    ++st_.num_warm_images;
+  }
+  for (int g : {init_i_, init_j_}) {
+    if (image(g).registered) continue;
+    image(g).pose = init_poses.at(db_.images[g].name);
+    image(g).registered = true;
+  }
+  // Re-attach the previous points to the new tracks: each point goes to the track
+  // holding most of its (still registered) observations; the others are dropped
+  // (track completion below adds back those that agree).
+  for (const auto& [pid, p] : prev.points) {
+    std::map<int, std::vector<std::array<int, 2>>> by_track;
+    for (const auto& el : p.track) {
+      auto it = prev_idx.find(el.image_id);
+      if (it == prev_idx.end() || it->second < 0) continue;
+      const int idx = it->second;
+      if (!image(idx).registered || el.keypoint < 0 ||
+          el.keypoint >= static_cast<int>(kp_track_[idx].size()))
+        continue;
+      const int t = kp_track_[idx][el.keypoint];
+      if (t >= 0) by_track[t].push_back({idx, el.keypoint});
+    }
+    int best = -1;
+    size_t best_n = 1;
+    for (const auto& [t, els] : by_track)
+      if (els.size() > best_n && track_point_[t] < 0) best = t, best_n = els.size();
+    if (best < 0) continue;
+    Point3D q;
+    q.X = p.X;
+    bool free = true;
+    for (const auto& el : by_track[best]) {
+      free &= image(el[0]).point3d[el[1]] < 0;
+      q.track.push_back({image_id(el[0]), el[1]});
+    }
+    if (!free) continue;
+    track_point_[best] = rec_.add_point(q);
+    ++st_.num_warm_points;
+  }
+  // Points of the previous model that no longer reproject are removed by the
+  // filter in global_ba; new tracks among the kept images are triangulated now.
+  std::vector<int> reg;
+  for (int idx = 0; idx < n; ++idx)
+    if (image(idx).registered) reg.push_back(idx);
+  for (int idx : reg) triangulate_image(idx);
+  if (opts_.complete_tracks || opts_.merge_tracks) {
+    std::vector<int> all;
+    for (const auto& [pid, p] : rec_.points) all.push_back(pid);
+    complete_and_merge(all);
+  }
+  st_.seconds_init += seconds_since(t_init) -
+                      (st_.seconds_global_ba + st_.seconds_filter + st_.seconds_triangulate - nested0);
+  global_ba(opts_.warm_ba_iterations);
+  log("warm start: %d images kept, %d points carried over, %zu points after global BA\n",
+      st_.num_warm_images, st_.num_warm_points, rec_.points.size());
+  last_global_size_ = rec_.num_registered();
+  return true;
+}
+
+Reconstruction Mapper::run(IncrementalStats* stats, const std::map<std::string, SE3>& init_poses,
+                           const MapExtras& extras) {
   const auto t0 = Clock::now();
   const int n = static_cast<int>(db_.images.size());
   st_.num_images = n;
@@ -792,8 +898,24 @@ Reconstruction Mapper::run(IncrementalStats* stats, const std::map<std::string, 
   }
 
   const auto tv = Clock::now();
-  pairs_ = verify_pairs(db_, Ks, opts_);
+  pairs_ = verify_pairs(db_, Ks, opts_, extras.verified_cache, &st_.num_pairs_cached);
   st_.seconds_verify = seconds_since(tv);
+  if (extras.verified_out) {
+    std::map<std::pair<int, int>, const VerifiedPair*> kept;
+    for (const auto& vp : pairs_) kept[{vp.i, vp.j}] = &vp;
+    extras.verified_out->clear();
+    for (const auto& fm : db_.pairs) {
+      auto it = kept.find({fm.i, fm.j});
+      if (it != kept.end()) {
+        extras.verified_out->push_back(*it->second);
+      } else {
+        VerifiedPair vp;
+        vp.i = fm.i;
+        vp.j = fm.j;
+        extras.verified_out->push_back(vp);
+      }
+    }
+  }
   st_.num_pairs_input = static_cast<int>(db_.pairs.size());
   st_.num_pairs_verified = static_cast<int>(pairs_.size());
   log("verified %zu / %zu pairs in %.1fs\n", pairs_.size(), db_.pairs.size(), st_.seconds_verify);
@@ -811,10 +933,13 @@ Reconstruction Mapper::run(IncrementalStats* stats, const std::map<std::string, 
   st_.seconds_tracks = seconds_since(tt);
   log("%d tracks\n", num_tracks);
 
-  if (init_poses.empty() ? initialize() : from_poses(init_poses)) {
+  const bool ok = extras.warm_model ? warm_start(*extras.warm_model, init_poses)
+                  : init_poses.empty() ? initialize()
+                                       : from_poses(init_poses);
+  if (ok) {
     while (register_next_image()) {
     }
-    final_refinement();
+    final_refinement(extras.warm_model ? opts_.warm_ba_iterations : opts_.global_ba_iterations);
   } else {
     log("initialization failed\n");
   }
@@ -834,11 +959,26 @@ Reconstruction Mapper::run(IncrementalStats* stats, const std::map<std::string, 
 
 std::vector<VerifiedPair> verify_pairs(const FeatureDatabase& db,
                                        const std::vector<Intrinsics>& Ks,
-                                       const IncrementalOptions& opts) {
+                                       const IncrementalOptions& opts,
+                                       const std::vector<VerifiedPair>* cache, int* num_cached) {
   std::vector<VerifiedPair> out(db.pairs.size());
-  std::vector<char> ok(db.pairs.size(), 0);
+  std::vector<char> ok(db.pairs.size(), 0), done(db.pairs.size(), 0);
+  if (cache) {
+    std::map<std::pair<int, int>, const VerifiedPair*> c;
+    for (const auto& vp : *cache) c[{vp.i, vp.j}] = &vp;
+    for (size_t p = 0; p < db.pairs.size(); ++p) {
+      auto it = c.find({db.pairs[p].i, db.pairs[p].j});
+      if (it == c.end()) continue;
+      done[p] = 1;
+      if (num_cached) ++*num_cached;
+      if (static_cast<int>(it->second->inliers.size()) < opts.verify_min_inliers) continue;
+      out[p] = *it->second;
+      ok[p] = 1;
+    }
+  }
 #pragma omp parallel for schedule(dynamic) num_threads(std::max(1, opts.num_threads))
   for (int p = 0; p < static_cast<int>(db.pairs.size()); ++p) {
+    if (done[p]) continue;
     const FeatureMatches& fm = db.pairs[p];
     if (static_cast<int>(fm.matches.size()) < opts.verify_min_inliers) continue;
     std::vector<Vec2> n1, n2, x1, x2;
@@ -953,6 +1093,59 @@ Reconstruction incremental_sfm(const FeatureDatabase& db, const IncrementalOptio
                                IncrementalStats* stats) {
   Mapper m(db, opts);
   return m.run(stats);
+}
+
+Reconstruction map_from_poses(const FeatureDatabase& db,
+                              const std::map<std::string, SE3>& init_poses,
+                              const IncrementalOptions& opts, const MapExtras& extras,
+                              IncrementalStats* stats) {
+  Mapper m(db, opts);
+  return m.run(stats, init_poses, extras);
+}
+
+void write_verified_pairs(const std::vector<VerifiedPair>& pairs, const std::string& path) {
+  std::ofstream f(path, std::ios::binary);
+  if (!f) throw std::runtime_error("cannot write " + path);
+  auto u32 = [&](uint32_t v) { f.write(reinterpret_cast<const char*>(&v), 4); };
+  f.write("SFMV", 4);
+  u32(1);
+  u32(static_cast<uint32_t>(pairs.size()));
+  for (const auto& vp : pairs) {
+    u32(vp.i);
+    u32(vp.j);
+    u32(vp.num_h_inliers);
+    u32(static_cast<uint32_t>(vp.inliers.size()));
+    for (const auto& m : vp.inliers) {
+      const int32_t a[2] = {m[0], m[1]};
+      f.write(reinterpret_cast<const char*>(a), 8);
+    }
+  }
+}
+
+std::vector<VerifiedPair> read_verified_pairs(const std::string& path) {
+  std::ifstream f(path, std::ios::binary);
+  if (!f) throw std::runtime_error("cannot open " + path);
+  auto u32 = [&]() {
+    uint32_t v = 0;
+    if (!f.read(reinterpret_cast<char*>(&v), 4)) throw std::runtime_error("truncated " + path);
+    return v;
+  };
+  char magic[4];
+  if (!f.read(magic, 4) || std::memcmp(magic, "SFMV", 4) != 0 || u32() != 1)
+    throw std::runtime_error("not a verified-pairs file: " + path);
+  std::vector<VerifiedPair> out(u32());
+  for (auto& vp : out) {
+    vp.i = static_cast<int>(u32());
+    vp.j = static_cast<int>(u32());
+    vp.num_h_inliers = static_cast<int>(u32());
+    vp.inliers.resize(u32());
+    for (auto& m : vp.inliers) {
+      int32_t a[2];
+      if (!f.read(reinterpret_cast<char*>(a), 8)) throw std::runtime_error("truncated " + path);
+      m = {a[0], a[1]};
+    }
+  }
+  return out;
 }
 
 Reconstruction refine_from_poses(const FeatureDatabase& db,

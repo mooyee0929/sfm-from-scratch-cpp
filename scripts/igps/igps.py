@@ -6,6 +6,10 @@ Selectors, protocol and decision rule: PILOT.md (pre-registered). "Matching" a p
 reveals its cached exhaustive raw matches (`blas` features) to the mapper, which
 always runs the `hybrid_best` configuration from the cached π³ poses.
 
+Round 2 (PILOT.md, Amendment B) adds the closed-loop arms of ARMS2 (connectivity-aware
+selection and/or warm-started mapping) and mapper-seed repeats: a selector name may end in
+"_s<seed>" (e.g. IGPS2_s1, RET_s2, EXH_s1); EXH2 re-times the seed-0 exhaustive run.
+
 Writes results/igps/runs/<scene>.json (resumable; one entry per selector and budget).
 """
 
@@ -160,12 +164,24 @@ def evaluate(scene: Scene, model_dir: Path) -> dict:
             "num_images": len(gt)}
 
 
-def run_mapper(scene: Scene, pairs: set, out: Path) -> dict:
+def run_mapper(scene: Scene, pairs: set, out: Path, seed: int = 0, init_poses: Path | None = None,
+               warm: Path | None = None, cache: Path | None = None, save_verified: bool = False) -> dict:
+    """One mapper run on the matches of `pairs`. Round-1 call: run_mapper(scene, pairs, out).
+    Round 2: seed (RANSAC seeds), init_poses (instead of the π³ poses), warm (previous model
+    to warm-start from), cache (verified-pair cache of the previous round), save_verified."""
     out.mkdir(parents=True, exist_ok=True)
     feats = out / "features.bin"
     n_cached = scene.write_subset(pairs, feats)
-    cmd = [SFM_BIN, "map", str(feats), "-o", str(out), "--init-poses", str(scene.init_poses),
+    cmd = [SFM_BIN, "map", str(feats), "-o", str(out), "--init-poses", str(init_poses or scene.init_poses),
            "--threads", str(scene.threads)] + MAPPER
+    if seed:
+        cmd += ["--opt", f"seed={seed}"]
+    if warm is not None:
+        cmd += ["--warm-start", str(warm)]
+    if cache is not None and cache.exists():
+        cmd += ["--verified-cache", str(cache)]
+    if save_verified:
+        cmd += ["--save-verified", str(out / "verified.bin")]
     t0 = time.perf_counter()
     proc = subprocess.run(cmd, capture_output=True, text=True)
     wall = time.perf_counter() - t0
@@ -174,7 +190,40 @@ def run_mapper(scene: Scene, pairs: set, out: Path) -> dict:
     ev = evaluate(scene, out)
     ev.update(num_pairs=len(pairs), num_pairs_with_matches=n_cached, mapper_seconds=wall,
               returncode=proc.returncode)
+    if (out / "stats.json").exists():
+        st = json.loads((out / "stats.json").read_text())
+        ev["mapper_stats"] = {k: st.get(k) for k in ("num_pairs_verified", "num_pairs_cached", "warm_start",
+                                                     "num_warm_images", "num_warm_points", "num_global_ba",
+                                                     "num_local_ba", "seconds_global_ba", "seconds_mapper")}
     return ev
+
+
+def write_init_poses(scene: Scene, R: np.ndarray, t: np.ndarray, out: Path) -> Path:
+    """COLMAP text model with the given world->camera poses of all N images (no points), used
+    as --init-poses of a re-anchoring round. cameras.txt is copied from the π³ pose model (the
+    mapper reads only names and poses from it)."""
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "cameras.txt").write_text((scene.init_poses / "cameras.txt").read_text())
+    cam_of = {im.name: im.camera_id for im in read_images_text(scene.init_poses / "images.txt").values()}
+    L = []
+    for k, name in enumerate(scene.names):
+        q = rotmat_to_qvec(R[k])
+        L.append(f"{k + 1} {q[0]:.17g} {q[1]:.17g} {q[2]:.17g} {q[3]:.17g} "
+                 f"{t[k][0]:.17g} {t[k][1]:.17g} {t[k][2]:.17g} {cam_of.get(name, 1)} {name}\n\n")
+    (out / "images.txt").write_text("".join(L))
+    (out / "points3D.txt").write_text("")
+    return out
+
+
+def rotmat_to_qvec(R: np.ndarray) -> np.ndarray:
+    """(w, x, y, z), w >= 0; inverse of sfm_py.colmap.qvec_to_rotmat."""
+    K = np.array([[R[0, 0] - R[1, 1] - R[2, 2], 0, 0, 0],
+                  [R[1, 0] + R[0, 1], R[1, 1] - R[0, 0] - R[2, 2], 0, 0],
+                  [R[2, 0] + R[0, 2], R[2, 1] + R[1, 2], R[2, 2] - R[0, 0] - R[1, 1], 0],
+                  [R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1], R[0, 0] + R[1, 1] + R[2, 2]]]) / 3.0
+    w, V = np.linalg.eigh(K)
+    q = V[[3, 0, 1, 2], np.argmax(w)]
+    return -q if q[0] < 0 else q
 
 
 def load_model(scene: Scene, model_dir: Path):
@@ -344,6 +393,7 @@ class State:
                 poses.pop(k)
             obs = obs[~np.isin(obs[:, 0].astype(int), self.unconstrained)]
         self.num_components = len(comps)
+        self.components = comps
         C_pi3 = np.array([-scene.pi3_R[k].T @ scene.pi3_t[k] for k in range(N)])
         if len(poses) >= 3:
             reg = sorted(poses)
@@ -399,6 +449,7 @@ class State:
                 Sig[c:c + 6, c:c + 6] = np.diag(prior)
         self.Sig = Sig
         self.disc_deg = np.degrees(disc)
+        self.label = component_labels(N, comps)
         # co-observed points per matched pair (evidence for the inlier regression)
         self.coobs = {}
         if len(obs):
@@ -538,11 +589,26 @@ def gains(Sig, cands, D):
     return np.where(sign > 0, ld, 0.0)
 
 
-def greedy_batch(Sig, cands, D, k):
+def _woodbury(Sig, p, D):
+    i, j = p
+    idx = np.r_[np.arange(6 * i, 6 * i + 6), np.arange(6 * j, 6 * j + 6)]
+    U = Sig[:, idx]
+    K = Sig[np.ix_(idx, idx)]
+    Sig = Sig - U @ np.linalg.solve(np.eye(12) + D[p] @ K, D[p]) @ U.T
+    return 0.5 * (Sig + Sig.T)
+
+
+def greedy_batch(Sig, cands, D, k, forced=()):
+    """k pairs: the `forced` ones first (their information is folded into Σ), then greedy by
+    gain with Woodbury updates. Without `forced` this is the round-1 selection."""
     Sig = Sig.copy()
-    cands = list(cands)
-    picked = []
-    for _ in range(min(k, len(cands))):
+    forced = list(forced)[:k]
+    for p in forced:
+        Sig = _woodbury(Sig, p, D)
+    fs = set(forced)
+    cands = [p for p in cands if p not in fs]
+    picked = list(forced)
+    for _ in range(min(k - len(forced), len(cands))):
         g = gains(Sig, cands, D)
         b = int(np.argmax(g))
         p = cands.pop(b)
@@ -555,6 +621,59 @@ def greedy_batch(Sig, cands, D, k):
         Sig -= U @ np.linalg.solve(np.eye(12) + Dp @ K, Dp) @ U.T
         Sig = 0.5 * (Sig + Sig.T)
     return picked
+
+
+# ----------------------------------------------------------------------------- round 2: connectivity
+
+def component_labels(N: int, comps: list) -> np.ndarray:
+    """Track-graph component of every camera (0 = largest). Cameras outside every component of
+    >= 2 cameras (unregistered, or registered without a 3D point shared with another camera)
+    are singletons."""
+    lab = np.full(N, -1)
+    for n, g in enumerate(comps):
+        lab[list(g)] = n
+    nxt = len(comps)
+    for k in range(N):
+        if lab[k] < 0:
+            lab[k] = nxt
+            nxt += 1
+    return lab
+
+
+def bridge_pairs(label: np.ndarray, cands: list, score, r: int) -> list:
+    """Up to r unselected pairs that bridge track-graph components (PILOT.md, Amendment B (a)).
+
+    The components other than the largest one (by size, ties by smallest camera index; with
+    `label` from component_labels the largest has label 0) take turns; each turn adds that
+    component's highest-scoring candidate pair with exactly one camera in it (score > 0 only,
+    ties by pair). Returns [] when the graph is connected."""
+    if r <= 0:
+        return []
+    groups = {}
+    for k, l in enumerate(label):
+        groups.setdefault(int(l), []).append(k)
+    if len(groups) <= 1:
+        return []
+    order = sorted(groups, key=lambda l: (-len(groups[l]), min(groups[l])))
+    queues = {}
+    for l in order[1:]:
+        q = [p for p in cands if (label[p[0]] == l) != (label[p[1]] == l) and score(p) > 0]
+        queues[l] = sorted(q, key=lambda p: (-score(p), p))
+    picked, seen = [], set()
+    while len(picked) < r and any(queues.values()):
+        for l in order[1:]:
+            q = queues[l]
+            while q and q[0] in seen:
+                q.pop(0)
+            if q and len(picked) < r:
+                p = q.pop(0)
+                seen.add(p)
+                picked.append(p)
+    return picked
+
+
+def crosses_components(label: np.ndarray, pairs) -> bool:
+    return any(label[i] != label[j] for i, j in pairs)
 
 
 # ----------------------------------------------------------------------------- selectors
@@ -656,12 +775,128 @@ def closed_loop(scene: Scene, kind: str, ov: np.ndarray, work: Path, res: dict, 
     res[f"{kind}_rounds"] = rounds
 
 
+# Round-2 closed-loop arms (PILOT.md, Amendment B). gain: predicted (π³) or oracle (real
+# matches) Fisher blocks; bridge: score of the connectivity reservation (None: off); warm:
+# warm-started / re-anchored mapping instead of re-mapping from the π³ poses every round.
+ARMS2 = {
+    "IGPS2": dict(gain="pred", bridge="ov", warm=True),      # primary
+    "IGPS2B": dict(gain="pred", bridge="ov", warm=False),    # ablation: (a) only
+    "IGPS2W": dict(gain="pred", bridge=None, warm=True),     # ablation: (b) only
+    "IGPS2R": dict(gain="pred", bridge="ret", warm=True),    # exploratory: retrieval bridge score
+    "ORACLE2": dict(gain="oracle", bridge="matches", warm=True),
+}
+BRIDGE_FRAC = 1.0 / 3.0
+
+
+def split_seed(name: str) -> tuple[str, int]:
+    if "_s" in name:
+        base, s = name.rsplit("_s", 1)
+        return base, int(s)
+    return name, 0
+
+
+def closed_loop2(scene: Scene, name: str, ov: np.ndarray, work: Path, res: dict, log,
+                 max_frac: float = 1.0) -> None:
+    """Round-2 closed loop of arm `name` (ARMS2 key, optionally with a _s<seed> suffix), run up
+    to the budget levels f <= max_frac (stopping early does not change the earlier rounds)."""
+    base, seed = split_seed(name)
+    cfg = ARMS2[base]
+    levels = sorted(set(B for f, B in scene.budgets.items() if f <= max_frac + 1e-9))
+    sel = set(max_spanning_tree(ov))
+    rnd = 0
+    rounds = []
+    mode = "cold"
+    prev = None
+    scored = set()  # pairs whose bridge score was looked up (charged for "ret")
+    if cfg["bridge"] == "ov":
+        bscore = lambda p: ov[p]  # noqa: E731
+    elif cfg["bridge"] == "ret":
+        bscore = lambda p: (scored.add(p), scene.ret_score[p])[1]  # noqa: E731
+    elif cfg["bridge"] == "matches":
+        bscore = lambda p: len(scene.matches.get(p, ()))  # noqa: E731
+    else:
+        bscore = None
+    while True:
+        out = work / f"{name}_r{rnd}"
+        if not cfg["warm"]:
+            ev = run_mapper(scene, sel, out, seed=seed)
+        elif mode == "cold":
+            ev = run_mapper(scene, sel, out, seed=seed, save_verified=True)
+        elif mode == "warm":
+            ev = run_mapper(scene, sel, out, seed=seed, warm=prev, cache=prev / "verified.bin",
+                            save_verified=True)
+        else:  # re-anchor: shrinking-gate schedule from the current poses
+            ev = run_mapper(scene, sel, out, seed=seed, init_poses=anchor, cache=prev / "verified.bin",
+                            save_verified=True)
+        ev["mode"] = mode
+        # disk: a model is needed until the next round has been mapped from it. Keep the models
+        # at budget levels of the seed-0 IGPS2 / ORACLE2 runs; drop the others (stats/log stay).
+        if rnd > 0:
+            keep = seed == 0 and base in ("IGPS2", "ORACLE2") and prev_n in scene.budgets.values()
+            if not keep:
+                for fn in ("images.txt", "points3D.txt"):
+                    (work / f"{name}_r{rnd - 1}" / fn).unlink(missing_ok=True)
+        prev_n = len(sel)
+        for f, B in scene.budgets.items():
+            if B == len(sel) and f <= max_frac + 1e-9:
+                res[f"{name}@{f}"] = ev
+        log(f"{name} round {rnd} ({mode}): {len(sel)} pairs AUC@5 {ev['auc5']:.3f} reg {ev['num_registered']}/{scene.N}"
+            f" {ev['mapper_seconds']:.1f}s")
+        nxt = [L for L in levels if L > len(sel)]
+        if not nxt:
+            break
+        t1 = time.perf_counter()
+        st = State(scene, out, sel)
+        cands = [p for p in scene.all_pairs if p not in sel]
+        info = {"round": rnd, "num_pairs": len(sel), "flagged": st.flagged, "mode": mode,
+                "num_registered": int(st.registered.sum()), "unconstrained": st.unconstrained,
+                "num_components": st.num_components,
+                "num_singletons": int(st.label.max() + 1 - st.num_components)}
+        if cfg["gain"] == "pred" or rnd == 0:
+            Dp, nhat, coef = st.predicted_blocks(cands, ov)
+            info["inlier_regression"] = list(map(float, coef))
+        if cfg["gain"] == "oracle" or rnd == 0:
+            Do, ninl = st.oracle_blocks(cands)
+        if rnd == 0:
+            gp, go = gains(st.Sig, cands, Dp), gains(st.Sig, cands, Do)
+            info["spearman_gain"] = float(spearmanr(gp, go).statistic)
+            info["spearman_inliers"] = float(spearmanr([nhat[p] for p in cands], [ninl[p] for p in cands]).statistic)
+            info["spearman_overlap_vs_oracle_gain"] = float(spearmanr([ov[p] for p in cands], go).statistic)
+        D = Dp if cfg["gain"] == "pred" else Do
+        k = min(nxt[0] - len(sel), max(math.ceil(scene.N / 2), math.ceil(0.25 * len(sel))))
+        forced = []
+        if bscore is not None:
+            n_before = len(scored)
+            forced = bridge_pairs(st.label, cands, bscore, math.ceil(BRIDGE_FRAC * k))
+            info["bridge_scored_new"] = len(scored) - n_before
+        batch = greedy_batch(st.Sig, cands, D, k, forced=forced)
+        info["bridge_pairs"] = [list(p) for p in forced]
+        sel |= set(batch)
+        if cfg["warm"]:
+            prev = out
+            if crosses_components(st.label, batch):
+                mode = "reanchor"
+                anchor = write_init_poses(scene, st.R, st.t, work / f"{name}_r{rnd + 1}_init")
+            else:
+                mode = "warm"
+        info["select_seconds"] = time.perf_counter() - t1
+        info["mapper_seconds"] = ev["mapper_seconds"]
+        rounds.append(info)
+        rnd += 1
+    res[f"{name}_rounds"] = rounds
+    res[f"{name}_scored_pairs"] = len(scored)
+
+
+SEED_FRACS = (0.10, 0.20)  # budgets of the seed repeats of the open-loop selectors
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenes", nargs="+", required=True)
     ap.add_argument("--selectors", nargs="+", default=["EXH", "RET", "FFO", "IGPS", "ORACLE"])
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--work", type=Path, default=PREP / "runs")
+    ap.add_argument("--max-frac", type=float, default=1.0, help="round-2 closed loops: last budget level")
     a = ap.parse_args()
     out_dir = ROOT / "results" / "igps" / "runs"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -681,7 +916,23 @@ def main() -> None:
         if ov is not None:
             res["meta"]["ff_overlap_seconds"] = time.perf_counter() - t0
         for s in a.selectors:
-            if s == "EXH":
+            base, seed = split_seed(s)
+            if base in ARMS2:
+                if f"{s}_rounds" not in res:
+                    closed_loop2(scene, s, ov, work, res, log, a.max_frac)
+            elif s == "EXH2" or (base == "EXH" and seed):
+                if f"{s}@1.0" not in res:
+                    res[f"{s}@1.0"] = run_mapper(scene, set(scene.pair_order), work / s, seed=seed)
+                    log(f"{s} AUC@5 {res[f'{s}@1.0']['auc5']:.3f} {res[f'{s}@1.0']['mapper_seconds']:.1f}s")
+            elif base in ("RET", "FFO") and seed:
+                score = scene.ret_score if base == "RET" else ov
+                for f in SEED_FRACS:
+                    if f"{s}@{f}" in res:
+                        continue
+                    B = scene.budgets[f]
+                    res[f"{s}@{f}"] = run_mapper(scene, set(round_robin(score, B)), work / f"{s}_{f}", seed=seed)
+                    log(f"{s}@{f}: {B} pairs AUC@5 {res[f'{s}@{f}']['auc5']:.3f}")
+            elif s == "EXH":
                 if "EXH@1.0" not in res:
                     res["EXH@1.0"] = run_mapper(scene, set(scene.pair_order), work / "EXH")
                     log(f"EXH AUC@5 {res['EXH@1.0']['auc5']:.3f}")

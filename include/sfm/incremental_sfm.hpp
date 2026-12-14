@@ -68,6 +68,9 @@ struct IncrementalOptions {
   // iterations of every round but the last (which uses global_ba_iterations).
   int hybrid_rounds = 5;
   int hybrid_round_iterations = 50;
+  // Warm start (map_from_poses with a previous model): BA iterations of the global
+  // BA after re-attaching the previous state and of the final refinement.
+  int warm_ba_iterations = 15;
   int num_threads = 4;
   bool verbose = true;
   uint64_t seed = 0;
@@ -82,6 +85,10 @@ struct VerifiedPair {
 struct IncrementalStats {
   int num_pairs_input = 0;
   int num_pairs_verified = 0;
+  int num_pairs_cached = 0;             // verification results reused from a cache
+  int warm_start = 0;                   // 1: started from a previous model (map_warm)
+  int num_warm_images = 0;              // images kept at their previous pose
+  int num_warm_points = 0;              // points carried over from the previous model
   int num_tracks = 0;
   int init_i = -1, init_j = -1;
   int num_registered = 0;
@@ -120,10 +127,41 @@ Reconstruction refine_from_poses(const FeatureDatabase& db,
                                  const std::map<std::string, SE3>& init_poses,
                                  const IncrementalOptions& opts, IncrementalStats* stats = nullptr);
 
+// Inputs/outputs of the closed-loop (pair selection) variants of the mapper.
+struct MapExtras {
+  // Verification results of an earlier run on the same feature file (pairs in
+  // database order; an entry with no inliers records a pair that failed). A
+  // database pair found here is not verified again.
+  const std::vector<VerifiedPair>* verified_cache = nullptr;
+  // Warm start: a previous model on the same images and keypoints. Its images
+  // with at least pnp_min_inliers observations (and the two gauge images) keep
+  // their pose, its points are re-attached to the new tracks; new tracks are
+  // triangulated, the model is refined by global BA from that state, and the
+  // other images (weakly supported, or without a previous pose) go through PnP
+  // registration with local BA. Needs init_poses (for the gauge: same choice as
+  // refine_from_poses).
+  const Reconstruction* warm_model = nullptr;
+  // Filled with one entry per database pair (failed pairs without inliers).
+  std::vector<VerifiedPair>* verified_out = nullptr;
+};
+
+// refine_from_poses (warm_model == nullptr) or the warm start above.
+Reconstruction map_from_poses(const FeatureDatabase& db,
+                              const std::map<std::string, SE3>& init_poses,
+                              const IncrementalOptions& opts, const MapExtras& extras,
+                              IncrementalStats* stats = nullptr);
+
+// Binary cache of verified pairs: "SFMV", uint32 version (=1), uint32 count,
+// per pair uint32 i, j, num_h_inliers, n, int32 inliers[n][2].
+void write_verified_pairs(const std::vector<VerifiedPair>& pairs, const std::string& path);
+std::vector<VerifiedPair> read_verified_pairs(const std::string& path);
+
 // Individual stages, exposed for testing.
 std::vector<VerifiedPair> verify_pairs(const FeatureDatabase& db,
                                        const std::vector<Intrinsics>& intrinsics,
-                                       const IncrementalOptions& opts);
+                                       const IncrementalOptions& opts,
+                                       const std::vector<VerifiedPair>* cache = nullptr,
+                                       int* num_cached = nullptr);
 
 // Union-find tracks over verified matches, merging pairs with the most inliers
 // first; a merge that would put two keypoints of one image into the same track
