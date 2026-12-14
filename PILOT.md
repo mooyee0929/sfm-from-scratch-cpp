@@ -163,3 +163,43 @@ Status: **pre-registered before any Round-2 GPU run.**
 
 ### Round-2 Decision Rule
 Evaluate `z4map` under the exact Round-1 Section 2 **GO / KILL** rule (comparing against `max(cls, tta)`), PLUS require beating `cls+prior0` (`delta_vs_cls_prior0 > 0` on ETH3D with CI > 0 on ≥ 2 of 3 models) and positive recovery over `cls+prior0` on `synth50`.
+
+---
+
+## 5. Round 2 Results (Job `1038657`, 2026-12-14) — **Verdict: GO**
+
+Full tables in `pilot/results/tables_r2.md` and `pilot/results/summary_r2.json`. Cache stored separately in `/scratch/cse584f26_class_root/cse584f26_class/fsyang/z4sync/run_r2`.
+
+| Quantity | Value | Threshold | Pass |
+|---|---:|---:|:---:|
+| `OA_synth` (ETH3D) | `0.9925` | `≥ 0.97` | ✓ |
+| `FF_eth3d` | `0.39%` | `≤ 0.50%` | ✓ |
+| `recovery_mean` (ETH3D) | `0.965` | `≥ 0.80` | ✓ |
+| `delta_mean` vs `max(cls, tta)` | `+0.0520` | `≥ +0.02` | ✓ |
+| Positive-CI models vs `max(cls, tta)` | `3 / 3` | `≥ 2 / 3` | ✓ |
+| `m360_delta` (no reversal) | `0.0000` | `≥ −0.005` | ✓ |
+
+### Round 2 Pose AUC@10 vs baselines (`cls`, `cls+prior0`, `tta`, `z4_r1`, `oracle`)
+
+| model | none | cls | cls+prior0 | z4_r1 | z4map (ours) | oracle | Δ vs max(cls,tta) [CI] | Δ vs cls+prior0 [CI] |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| vggt1b | 0.403 | 0.438 | 0.499 | 0.514 | **0.523** | 0.529 | +0.082 [+0.047, +0.121] | +0.024 [+0.012, +0.038] |
+| pi3 | 0.502 | 0.599 | 0.630 | 0.656 | **0.671** | 0.675 | +0.022 [+0.008, +0.037] | +0.041 [+0.024, +0.060] |
+| vggtomega | 0.696 | 0.699 | 0.755 | 0.746 | **0.754** | 0.757 | +0.052 [+0.030, +0.075] | -0.001 [-0.011, +0.009] |
+
+### Unseen OOD Stress Test (`synth50`: 6/12 = 50% rotated)
+
+| dataset | method | OA | FF | fix | VGGT-1B AUC@10 | π³ AUC@10 | VGGT-Ω AUC@10 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| eth3d | none | 0.5032 | 0.00% | 0.0% | 0.255 | 0.236 | 0.559 |
+| eth3d | cls | 0.9032 | 10.26% | 90.9% | 0.438 | 0.589 | 0.682 |
+| eth3d | cls+prior0 | 0.9161 | 2.56% | 85.7% | 0.467 | 0.592 | 0.715 |
+| eth3d | z4_r1 | 0.9742 | 2.56% | 97.4% | 0.533 | 0.659 | 0.717 |
+| eth3d | **z4map** | **0.9935** | **1.28%** | **100.0%** | **0.540** | **0.666** | **0.718** |
+| eth3d | oracle | 1.0000 | 0.00% | 100.0% | 0.552 | 0.672 | 0.719 |
+| m360 | cls / cls+prior0 | 1.0000 | 0.00% | 100.0% | 0.861 | 0.871 | 0.910 |
+| m360 | z4_r1 | 0.6429 | 33.33% | 61.9% | 0.782 | 0.821 | 0.836 |
+| m360 | **z4map** | **1.0000** | **0.00%** | **100.0%** | **0.861** | **0.871** | **0.910** |
+| m360 | oracle | 1.0000 | 0.00% | 100.0% | 0.861 | 0.871 | 0.910 |
+
+**Conclusion:** Quality-gated Joint-MAP Z₄-Sync (`z4map`) passes **all** pre-registered Round-1/Round-2 GO criteria cleanly, eliminates the Mip-NeRF 360 reversal completely (`0%` FF, exact oracle AUC@10), cuts ETH3D false flips below `0.5%` (`0.39%`), achieves `96.5%` pose-gap recovery (`3/3` models CI > 0), and outperforms `cls+prior0` (`Δ = +0.024 / +0.041` on VGGT-1B / π³ and `100%` vs `85.7%` rotation fix on unseen `synth50`).
