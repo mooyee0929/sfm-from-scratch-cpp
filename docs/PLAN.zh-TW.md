@@ -38,7 +38,7 @@
 - [x] M1 數學底層與兩視角：SO(3)／SE(3)、相機模型、8-point、RANSAC、essential 分解、三角化；用合成場景做單元測試
 - [x] M2 PnP 與 BA：P3P 加 RANSAC、LM 加 Schur complement、Jacobian 數值檢查、BAL 對 Ceres
 - [x] M3 Incremental pipeline、COLMAP 格式輸出、ETH3D 評測
-- [ ] M4 CLI、Python binding、Docker、CI、手機場景 demo、英文 README 與數字表
+- [x] M4 CLI、Python binding、Docker、CI、手機場景 demo、英文 README 與數字表
 
 ## 資料與算力
 
