@@ -1,0 +1,356 @@
+Model name:          Intel(R) Xeon(R) Gold 6254 CPU @ 3.10GHz
+[pipes] IGPS round 0: 13 pairs AUC@5 0.491 reg 14/14
+[pipes] IGPS round 1: 14 pairs AUC@5 0.694 reg 14/14
+[pipes] IGPS round 2: 18 pairs AUC@5 0.871 reg 14/14
+[pipes] IGPS round 3: 25 pairs AUC@5 0.926 reg 14/14
+[pipes] IGPS round 4: 27 pairs AUC@5 0.941 reg 14/14
+[pipes] IGPS round 5: 34 pairs AUC@5 0.938 reg 14/14
+[pipes] IGPS round 6: 43 pairs AUC@5 0.954 reg 14/14
+[pipes] IGPS round 7: 46 pairs AUC@5 0.958 reg 14/14
+[pipes] ORACLE round 0: 13 pairs AUC@5 0.491 reg 14/14
+[pipes] ORACLE round 1: 14 pairs AUC@5 0.576 reg 14/14
+[pipes] ORACLE round 2: 18 pairs AUC@5 0.888 reg 14/14
+[pipes] ORACLE round 3: 25 pairs AUC@5 0.938 reg 14/14
+[pipes] ORACLE round 4: 27 pairs AUC@5 0.944 reg 14/14
+[pipes] ORACLE round 5: 34 pairs AUC@5 0.957 reg 14/14
+[pipes] ORACLE round 6: 43 pairs AUC@5 0.943 reg 14/14
+[pipes] ORACLE round 7: 46 pairs AUC@5 0.944 reg 14/14
+[meadow] IGPS round 0: 14 pairs AUC@5 0.829 reg 15/15
+[meadow] IGPS round 1: 16 pairs AUC@5 0.842 reg 15/15
+[meadow] IGPS round 2: 21 pairs AUC@5 0.886 reg 15/15
+[meadow] IGPS round 3: 29 pairs AUC@5 0.887 reg 15/15
+[meadow] IGPS round 4: 32 pairs AUC@5 0.920 reg 15/15
+[meadow] IGPS round 5: 40 pairs AUC@5 0.882 reg 15/15
+[meadow] IGPS round 6: 50 pairs AUC@5 0.904 reg 15/15
+[meadow] IGPS round 7: 52 pairs AUC@5 0.893 reg 15/15
+[meadow] ORACLE round 0: 14 pairs AUC@5 0.829 reg 15/15
+[meadow] ORACLE round 1: 16 pairs AUC@5 0.849 reg 15/15
+[meadow] ORACLE round 2: 21 pairs AUC@5 0.901 reg 15/15
+[meadow] ORACLE round 3: 29 pairs AUC@5 0.933 reg 15/15
+[meadow] ORACLE round 4: 32 pairs AUC@5 0.924 reg 15/15
+[meadow] ORACLE round 5: 40 pairs AUC@5 0.928 reg 15/15
+[meadow] ORACLE round 6: 50 pairs AUC@5 0.915 reg 15/15
+[meadow] ORACLE round 7: 52 pairs AUC@5 0.913 reg 15/15
+[office] IGPS round 0: 25 pairs AUC@5 0.720 reg 25/26
+[office] IGPS round 1: 32 pairs AUC@5 0.809 reg 26/26
+[office] IGPS round 2: 45 pairs AUC@5 0.813 reg 26/26
+[office] IGPS round 3: 49 pairs AUC@5 0.799 reg 26/26
+[office] IGPS round 4: 62 pairs AUC@5 0.838 reg 26/26
+[office] IGPS round 5: 65 pairs AUC@5 0.846 reg 26/26
+[office] IGPS round 6: 82 pairs AUC@5 0.851 reg 26/26
+[office] IGPS round 7: 98 pairs AUC@5 0.855 reg 26/26
+[office] IGPS round 8: 123 pairs AUC@5 0.854 reg 26/26
+[office] IGPS round 9: 154 pairs AUC@5 0.847 reg 26/26
+[office] IGPS round 10: 162 pairs AUC@5 0.850 reg 26/26
+[office] ORACLE round 0: 25 pairs AUC@5 0.720 reg 25/26
+[office] ORACLE round 1: 32 pairs AUC@5 0.811 reg 26/26
+[office] ORACLE round 2: 45 pairs AUC@5 0.827 reg 26/26
+[office] ORACLE round 3: 49 pairs AUC@5 0.827 reg 26/26
+[office] ORACLE round 4: 62 pairs AUC@5 0.843 reg 26/26
+[office] ORACLE round 5: 65 pairs AUC@5 0.847 reg 26/26
+[office] ORACLE round 6: 82 pairs AUC@5 0.858 reg 26/26
+[office] ORACLE round 7: 98 pairs AUC@5 0.849 reg 26/26
+[office] ORACLE round 8: 123 pairs AUC@5 0.849 reg 26/26
+[office] ORACLE round 9: 154 pairs AUC@5 0.854 reg 26/26
+[office] ORACLE round 10: 162 pairs AUC@5 0.852 reg 26/26
+[terrace] IGPS round 0: 22 pairs AUC@5 0.953 reg 23/23
+[terrace] IGPS round 1: 25 pairs AUC@5 0.968 reg 23/23
+[terrace] IGPS round 2: 37 pairs AUC@5 0.972 reg 23/23
+[terrace] IGPS round 3: 38 pairs AUC@5 0.972 reg 23/23
+[terrace] IGPS round 4: 50 pairs AUC@5 0.974 reg 23/23
+[terrace] IGPS round 5: 51 pairs AUC@5 0.974 reg 23/23
+[terrace] IGPS round 6: 64 pairs AUC@5 0.976 reg 23/23
+[terrace] IGPS round 7: 76 pairs AUC@5 0.977 reg 23/23
+[terrace] IGPS round 8: 95 pairs AUC@5 0.979 reg 23/23
+[terrace] IGPS round 9: 119 pairs AUC@5 0.977 reg 23/23
+[terrace] IGPS round 10: 126 pairs AUC@5 0.978 reg 23/23
+[terrace] ORACLE round 0: 22 pairs AUC@5 0.953 reg 23/23
+[terrace] ORACLE round 1: 25 pairs AUC@5 0.970 reg 23/23
+[terrace] ORACLE round 2: 37 pairs AUC@5 0.974 reg 23/23
+[terrace] ORACLE round 3: 38 pairs AUC@5 0.975 reg 23/23
+[terrace] ORACLE round 4: 50 pairs AUC@5 0.977 reg 23/23
+[terrace] ORACLE round 5: 51 pairs AUC@5 0.977 reg 23/23
+[terrace] ORACLE round 6: 64 pairs AUC@5 0.977 reg 23/23
+[terrace] ORACLE round 7: 76 pairs AUC@5 0.977 reg 23/23
+[terrace] ORACLE round 8: 95 pairs AUC@5 0.977 reg 23/23
+[terrace] ORACLE round 9: 119 pairs AUC@5 0.977 reg 23/23
+[terrace] ORACLE round 10: 126 pairs AUC@5 0.976 reg 23/23
+[kicker] IGPS round 0: 30 pairs AUC@5 0.558 reg 30/31
+[kicker] IGPS round 1: 46 pairs AUC@5 0.908 reg 31/31
+[kicker] IGPS round 2: 62 pairs AUC@5 0.917 reg 31/31
+[kicker] IGPS round 3: 70 pairs AUC@5 0.920 reg 31/31
+[kicker] IGPS round 4: 88 pairs AUC@5 0.932 reg 31/31
+[kicker] IGPS round 5: 93 pairs AUC@5 0.925 reg 31/31
+[kicker] IGPS round 6: 117 pairs AUC@5 0.926 reg 31/31
+[kicker] IGPS round 7: 140 pairs AUC@5 0.926 reg 31/31
+[kicker] IGPS round 8: 175 pairs AUC@5 0.931 reg 31/31
+[kicker] IGPS round 9: 219 pairs AUC@5 0.967 reg 31/31
+[kicker] IGPS round 10: 232 pairs AUC@5 0.975 reg 31/31
+[kicker] ORACLE round 0: 30 pairs AUC@5 0.558 reg 30/31
+[kicker] ORACLE round 1: 46 pairs AUC@5 0.938 reg 31/31
+[kicker] ORACLE round 2: 62 pairs AUC@5 0.958 reg 31/31
+[kicker] ORACLE round 3: 70 pairs AUC@5 0.960 reg 31/31
+[kicker] ORACLE round 4: 88 pairs AUC@5 0.969 reg 31/31
+[kicker] ORACLE round 5: 93 pairs AUC@5 0.973 reg 31/31
+[kicker] ORACLE round 6: 117 pairs AUC@5 0.971 reg 31/31
+[kicker] ORACLE round 7: 140 pairs AUC@5 0.967 reg 31/31
+[kicker] ORACLE round 8: 175 pairs AUC@5 0.967 reg 31/31
+[kicker] ORACLE round 9: 219 pairs AUC@5 0.965 reg 31/31
+[kicker] ORACLE round 10: 232 pairs AUC@5 0.962 reg 31/31
+[relief] FFO@0.05: 30 pairs AUC@5 0.480
+[relief] FFO@0.1: 46 pairs AUC@5 0.675
+[relief] FFO@0.15: 70 pairs AUC@5 0.674
+[relief] FFO@0.2: 93 pairs AUC@5 0.985
+[relief] FFO@0.3: 140 pairs AUC@5 0.985
+[relief] FFO@0.5: 232 pairs AUC@5 0.985
+[relief] IGPS round 0: 30 pairs AUC@5 0.977 reg 31/31
+[relief] IGPS round 1: 46 pairs AUC@5 0.978 reg 31/31
+[relief] IGPS round 2: 62 pairs AUC@5 0.980 reg 31/31
+[relief] IGPS round 3: 70 pairs AUC@5 0.980 reg 31/31
+[relief] IGPS round 4: 88 pairs AUC@5 0.982 reg 31/31
+[relief] IGPS round 5: 93 pairs AUC@5 0.982 reg 31/31
+[relief] IGPS round 6: 117 pairs AUC@5 0.982 reg 31/31
+[relief] IGPS round 7: 140 pairs AUC@5 0.984 reg 31/31
+[relief] IGPS round 8: 175 pairs AUC@5 0.985 reg 31/31
+[relief] IGPS round 9: 219 pairs AUC@5 0.985 reg 31/31
+[relief] IGPS round 10: 232 pairs AUC@5 0.985 reg 31/31
+[relief] ORACLE round 0: 30 pairs AUC@5 0.977 reg 31/31
+[relief] ORACLE round 1: 46 pairs AUC@5 0.976 reg 31/31
+[relief] ORACLE round 2: 62 pairs AUC@5 0.982 reg 31/31
+[relief] ORACLE round 3: 70 pairs AUC@5 0.982 reg 31/31
+[relief] ORACLE round 4: 88 pairs AUC@5 0.981 reg 31/31
+[relief] ORACLE round 5: 93 pairs AUC@5 0.981 reg 31/31
+[relief] ORACLE round 6: 117 pairs AUC@5 0.979 reg 31/31
+[relief] ORACLE round 7: 140 pairs AUC@5 0.985 reg 31/31
+[relief] ORACLE round 8: 175 pairs AUC@5 0.981 reg 31/31
+[relief] ORACLE round 9: 219 pairs AUC@5 0.984 reg 31/31
+[relief] ORACLE round 10: 232 pairs AUC@5 0.983 reg 31/31
+[relief_2] FFO@0.05: 30 pairs AUC@5 0.380
+[relief_2] FFO@0.1: 46 pairs AUC@5 0.974
+[relief_2] FFO@0.15: 70 pairs AUC@5 0.977
+[relief_2] FFO@0.2: 93 pairs AUC@5 0.977
+[relief_2] FFO@0.3: 140 pairs AUC@5 0.983
+[relief_2] FFO@0.5: 232 pairs AUC@5 0.986
+[relief_2] IGPS round 0: 30 pairs AUC@5 0.973 reg 31/31
+[relief_2] IGPS round 1: 46 pairs AUC@5 0.976 reg 31/31
+[relief_2] IGPS round 2: 62 pairs AUC@5 0.977 reg 31/31
+[relief_2] IGPS round 3: 70 pairs AUC@5 0.977 reg 31/31
+[relief_2] IGPS round 4: 88 pairs AUC@5 0.977 reg 31/31
+[relief_2] IGPS round 5: 93 pairs AUC@5 0.978 reg 31/31
+[relief_2] IGPS round 6: 117 pairs AUC@5 0.983 reg 31/31
+[relief_2] IGPS round 7: 140 pairs AUC@5 0.981 reg 31/31
+[relief_2] IGPS round 8: 175 pairs AUC@5 0.985 reg 31/31
+[relief_2] IGPS round 9: 219 pairs AUC@5 0.986 reg 31/31
+[relief_2] IGPS round 10: 232 pairs AUC@5 0.986 reg 31/31
+[relief_2] ORACLE round 0: 30 pairs AUC@5 0.973 reg 31/31
+[relief_2] ORACLE round 1: 46 pairs AUC@5 0.983 reg 31/31
+[relief_2] ORACLE round 2: 62 pairs AUC@5 0.984 reg 31/31
+[relief_2] ORACLE round 3: 70 pairs AUC@5 0.983 reg 31/31
+[relief_2] ORACLE round 4: 88 pairs AUC@5 0.984 reg 31/31
+[relief_2] ORACLE round 5: 93 pairs AUC@5 0.985 reg 31/31
+[relief_2] ORACLE round 6: 117 pairs AUC@5 0.985 reg 31/31
+[relief_2] ORACLE round 7: 140 pairs AUC@5 0.986 reg 31/31
+[relief_2] ORACLE round 8: 175 pairs AUC@5 0.985 reg 31/31
+[relief_2] ORACLE round 9: 219 pairs AUC@5 0.986 reg 31/31
+[relief_2] ORACLE round 10: 232 pairs AUC@5 0.985 reg 31/31
+[courtyard] FFO@0.05: 37 pairs AUC@5 0.643
+[courtyard] FFO@0.1: 70 pairs AUC@5 0.901
+[courtyard] FFO@0.15: 105 pairs AUC@5 0.960
+[courtyard] FFO@0.2: 141 pairs AUC@5 0.968
+[courtyard] FFO@0.3: 211 pairs AUC@5 0.971
+[courtyard] FFO@0.5: 352 pairs AUC@5 0.972
+[courtyard] IGPS round 0: 37 pairs AUC@5 0.857 reg 38/38
+[courtyard] IGPS round 1: 56 pairs AUC@5 0.970 reg 38/38
+[courtyard] IGPS round 2: 70 pairs AUC@5 0.966 reg 38/38
+[courtyard] IGPS round 3: 89 pairs AUC@5 0.971 reg 38/38
+[courtyard] IGPS round 4: 105 pairs AUC@5 0.969 reg 38/38
+[courtyard] IGPS round 5: 132 pairs AUC@5 0.970 reg 38/38
+[courtyard] IGPS round 6: 141 pairs AUC@5 0.971 reg 38/38
+[courtyard] IGPS round 7: 177 pairs AUC@5 0.972 reg 38/38
+[courtyard] IGPS round 8: 211 pairs AUC@5 0.971 reg 38/38
+[courtyard] IGPS round 9: 264 pairs AUC@5 0.970 reg 38/38
+[courtyard] IGPS round 10: 330 pairs AUC@5 0.970 reg 38/38
+[courtyard] IGPS round 11: 352 pairs AUC@5 0.971 reg 38/38
+[courtyard] ORACLE round 0: 37 pairs AUC@5 0.857 reg 38/38
+[courtyard] ORACLE round 1: 56 pairs AUC@5 0.971 reg 38/38
+[courtyard] ORACLE round 2: 70 pairs AUC@5 0.972 reg 38/38
+[courtyard] ORACLE round 3: 89 pairs AUC@5 0.970 reg 38/38
+[courtyard] ORACLE round 4: 105 pairs AUC@5 0.972 reg 38/38
+[courtyard] ORACLE round 5: 132 pairs AUC@5 0.971 reg 38/38
+[courtyard] ORACLE round 6: 141 pairs AUC@5 0.972 reg 38/38
+[courtyard] ORACLE round 7: 177 pairs AUC@5 0.971 reg 38/38
+[courtyard] ORACLE round 8: 211 pairs AUC@5 0.969 reg 38/38
+[courtyard] ORACLE round 9: 264 pairs AUC@5 0.972 reg 38/38
+[courtyard] ORACLE round 10: 330 pairs AUC@5 0.971 reg 38/38
+[courtyard] ORACLE round 11: 352 pairs AUC@5 0.971 reg 38/38
+[playground] FFO@0.05: 37 pairs AUC@5 0.415
+[playground] FFO@0.1: 70 pairs AUC@5 0.968
+[playground] FFO@0.15: 105 pairs AUC@5 0.976
+[playground] FFO@0.2: 141 pairs AUC@5 0.978
+[playground] FFO@0.3: 211 pairs AUC@5 0.978
+[playground] FFO@0.5: 352 pairs AUC@5 0.980
+[playground] IGPS round 0: 37 pairs AUC@5 0.960 reg 38/38
+[playground] IGPS round 1: 56 pairs AUC@5 0.970 reg 38/38
+[playground] IGPS round 2: 70 pairs AUC@5 0.970 reg 38/38
+[playground] IGPS round 3: 89 pairs AUC@5 0.974 reg 38/38
+[playground] IGPS round 4: 105 pairs AUC@5 0.973 reg 38/38
+[playground] IGPS round 5: 132 pairs AUC@5 0.972 reg 38/38
+[playground] IGPS round 6: 141 pairs AUC@5 0.973 reg 38/38
+[playground] IGPS round 7: 177 pairs AUC@5 0.976 reg 38/38
+[playground] IGPS round 8: 211 pairs AUC@5 0.978 reg 38/38
+[playground] IGPS round 9: 264 pairs AUC@5 0.978 reg 38/38
+[playground] IGPS round 10: 330 pairs AUC@5 0.980 reg 38/38
+[playground] IGPS round 11: 352 pairs AUC@5 0.979 reg 38/38
+[playground] ORACLE round 0: 37 pairs AUC@5 0.960 reg 38/38
+[playground] ORACLE round 1: 56 pairs AUC@5 0.966 reg 38/38
+[playground] ORACLE round 2: 70 pairs AUC@5 0.968 reg 38/38
+[playground] ORACLE round 3: 89 pairs AUC@5 0.970 reg 38/38
+[playground] ORACLE round 4: 105 pairs AUC@5 0.974 reg 38/38
+[playground] ORACLE round 5: 132 pairs AUC@5 0.978 reg 38/38
+[playground] ORACLE round 6: 141 pairs AUC@5 0.978 reg 38/38
+[playground] ORACLE round 7: 177 pairs AUC@5 0.980 reg 38/38
+[playground] ORACLE round 8: 211 pairs AUC@5 0.980 reg 38/38
+[playground] ORACLE round 9: 264 pairs AUC@5 0.979 reg 38/38
+[playground] ORACLE round 10: 330 pairs AUC@5 0.979 reg 38/38
+[playground] ORACLE round 11: 352 pairs AUC@5 0.980 reg 38/38
+[terrains] FFO@0.05: 43 pairs AUC@5 0.344
+[terrains] FFO@0.1: 86 pairs AUC@5 0.366
+[terrains] FFO@0.15: 129 pairs AUC@5 0.382
+[terrains] FFO@0.2: 172 pairs AUC@5 0.383
+[terrains] FFO@0.3: 258 pairs AUC@5 0.607
+[terrains] FFO@0.5: 430 pairs AUC@5 0.963
+[terrains] IGPS round 0: 41 pairs AUC@5 0.386 reg 42/42
+[terrains] IGPS round 1: 43 pairs AUC@5 0.386 reg 42/42
+[terrains] IGPS round 2: 64 pairs AUC@5 0.385 reg 42/42
+[terrains] IGPS round 3: 85 pairs AUC@5 0.385 reg 42/42
+[terrains] IGPS round 4: 86 pairs AUC@5 0.385 reg 42/42
+[terrains] IGPS round 5: 108 pairs AUC@5 0.385 reg 42/42
+[terrains] IGPS round 6: 129 pairs AUC@5 0.385 reg 42/42
+[terrains] IGPS round 7: 162 pairs AUC@5 0.384 reg 42/42
+[terrains] IGPS round 8: 172 pairs AUC@5 0.384 reg 42/42
+[terrains] IGPS round 9: 215 pairs AUC@5 0.383 reg 42/42
+[terrains] IGPS round 10: 258 pairs AUC@5 0.335 reg 42/42
+[terrains] IGPS round 11: 323 pairs AUC@5 0.568 reg 42/42
+[terrains] IGPS round 12: 404 pairs AUC@5 0.965 reg 42/42
+[terrains] IGPS round 13: 430 pairs AUC@5 0.969 reg 42/42
+[terrains] ORACLE round 0: 41 pairs AUC@5 0.386 reg 42/42
+[terrains] ORACLE round 1: 43 pairs AUC@5 0.386 reg 42/42
+[terrains] ORACLE round 2: 64 pairs AUC@5 0.385 reg 42/42
+[terrains] ORACLE round 3: 85 pairs AUC@5 0.385 reg 42/42
+[terrains] ORACLE round 4: 86 pairs AUC@5 0.385 reg 42/42
+[terrains] ORACLE round 5: 108 pairs AUC@5 0.385 reg 42/42
+[terrains] ORACLE round 6: 129 pairs AUC@5 0.385 reg 42/42
+[terrains] ORACLE round 7: 162 pairs AUC@5 0.974 reg 42/42
+[terrains] ORACLE round 8: 172 pairs AUC@5 0.972 reg 42/42
+[terrains] ORACLE round 9: 215 pairs AUC@5 0.971 reg 42/42
+[terrains] ORACLE round 10: 258 pairs AUC@5 0.968 reg 42/42
+[terrains] ORACLE round 11: 323 pairs AUC@5 0.966 reg 42/42
+[terrains] ORACLE round 12: 404 pairs AUC@5 0.967 reg 42/42
+[terrains] ORACLE round 13: 430 pairs AUC@5 0.967 reg 42/42
+[delivery_area] FFO@0.05: 47 pairs AUC@5 0.613
+[delivery_area] FFO@0.1: 95 pairs AUC@5 0.807
+[delivery_area] FFO@0.15: 142 pairs AUC@5 0.981
+[delivery_area] FFO@0.2: 189 pairs AUC@5 0.980
+[delivery_area] FFO@0.3: 284 pairs AUC@5 0.981
+[delivery_area] FFO@0.5: 473 pairs AUC@5 0.981
+[delivery_area] IGPS round 0: 43 pairs AUC@5 0.951 reg 44/44
+[delivery_area] IGPS round 1: 47 pairs AUC@5 0.953 reg 44/44
+[delivery_area] IGPS round 2: 69 pairs AUC@5 0.978 reg 44/44
+[delivery_area] IGPS round 3: 91 pairs AUC@5 0.979 reg 44/44
+[delivery_area] IGPS round 4: 95 pairs AUC@5 0.979 reg 44/44
+[delivery_area] IGPS round 5: 119 pairs AUC@5 0.981 reg 44/44
+[delivery_area] IGPS round 6: 142 pairs AUC@5 0.981 reg 44/44
+[delivery_area] IGPS round 7: 178 pairs AUC@5 0.981 reg 44/44
+[delivery_area] IGPS round 8: 189 pairs AUC@5 0.981 reg 44/44
+[delivery_area] IGPS round 9: 237 pairs AUC@5 0.981 reg 44/44
+[delivery_area] IGPS round 10: 284 pairs AUC@5 0.981 reg 44/44
+[delivery_area] IGPS round 11: 355 pairs AUC@5 0.980 reg 44/44
+[delivery_area] IGPS round 12: 444 pairs AUC@5 0.980 reg 44/44
+[delivery_area] IGPS round 13: 473 pairs AUC@5 0.981 reg 44/44
+[delivery_area] ORACLE round 0: 43 pairs AUC@5 0.951 reg 44/44
+[delivery_area] ORACLE round 1: 47 pairs AUC@5 0.953 reg 44/44
+[delivery_area] ORACLE round 2: 69 pairs AUC@5 0.979 reg 44/44
+[delivery_area] ORACLE round 3: 91 pairs AUC@5 0.977 reg 44/44
+[delivery_area] ORACLE round 4: 95 pairs AUC@5 0.979 reg 44/44
+[delivery_area] ORACLE round 5: 119 pairs AUC@5 0.979 reg 44/44
+[delivery_area] ORACLE round 6: 142 pairs AUC@5 0.982 reg 44/44
+[delivery_area] ORACLE round 7: 178 pairs AUC@5 0.982 reg 44/44
+[delivery_area] ORACLE round 8: 189 pairs AUC@5 0.980 reg 44/44
+[delivery_area] ORACLE round 9: 237 pairs AUC@5 0.980 reg 44/44
+[delivery_area] ORACLE round 10: 284 pairs AUC@5 0.981 reg 44/44
+[delivery_area] ORACLE round 11: 355 pairs AUC@5 0.980 reg 44/44
+[delivery_area] ORACLE round 12: 444 pairs AUC@5 0.980 reg 44/44
+[delivery_area] ORACLE round 13: 473 pairs AUC@5 0.980 reg 44/44
+[electro] FFO@0.05: 50 pairs AUC@5 0.376
+[electro] FFO@0.1: 99 pairs AUC@5 0.768
+[electro] FFO@0.15: 148 pairs AUC@5 0.907
+[electro] FFO@0.2: 198 pairs AUC@5 0.921
+[electro] FFO@0.3: 297 pairs AUC@5 0.847
+[electro] FFO@0.5: 495 pairs AUC@5 0.961
+[electro] IGPS round 0: 44 pairs AUC@5 0.494 reg 42/45
+[electro] IGPS round 1: 50 pairs AUC@5 0.557 reg 43/45
+[electro] IGPS round 2: 73 pairs AUC@5 0.858 reg 44/45
+[electro] IGPS round 3: 96 pairs AUC@5 0.905 reg 44/45
+[electro] IGPS round 4: 99 pairs AUC@5 0.940 reg 45/45
+[electro] IGPS round 5: 124 pairs AUC@5 0.917 reg 44/45
+[electro] IGPS round 6: 148 pairs AUC@5 0.840 reg 45/45
+[electro] IGPS round 7: 185 pairs AUC@5 0.857 reg 45/45
+[electro] IGPS round 8: 198 pairs AUC@5 0.840 reg 45/45
+[electro] IGPS round 9: 248 pairs AUC@5 0.931 reg 45/45
+[electro] IGPS round 10: 297 pairs AUC@5 0.929 reg 45/45
+[electro] IGPS round 11: 372 pairs AUC@5 0.849 reg 45/45
+[electro] IGPS round 12: 465 pairs AUC@5 0.848 reg 45/45
+[electro] IGPS round 13: 495 pairs AUC@5 0.931 reg 45/45
+[electro] ORACLE round 0: 44 pairs AUC@5 0.494 reg 42/45
+[electro] ORACLE round 1: 50 pairs AUC@5 0.520 reg 41/45
+[electro] ORACLE round 2: 73 pairs AUC@5 0.812 reg 43/45
+[electro] ORACLE round 3: 96 pairs AUC@5 0.914 reg 44/45
+[electro] ORACLE round 4: 99 pairs AUC@5 0.817 reg 45/45
+[electro] ORACLE round 5: 124 pairs AUC@5 0.838 reg 45/45
+[electro] ORACLE round 6: 148 pairs AUC@5 0.847 reg 45/45
+[electro] ORACLE round 7: 185 pairs AUC@5 0.935 reg 45/45
+[electro] ORACLE round 8: 198 pairs AUC@5 0.866 reg 44/45
+[electro] ORACLE round 9: 248 pairs AUC@5 0.961 reg 45/45
+[electro] ORACLE round 10: 297 pairs AUC@5 0.921 reg 45/45
+[electro] ORACLE round 11: 372 pairs AUC@5 0.923 reg 45/45
+[electro] ORACLE round 12: 465 pairs AUC@5 0.955 reg 45/45
+[electro] ORACLE round 13: 495 pairs AUC@5 0.884 reg 44/45
+[facade] FFO@0.05: 142 pairs AUC@5 0.774
+[facade] FFO@0.1: 285 pairs AUC@5 0.960
+[facade] FFO@0.15: 428 pairs AUC@5 0.976
+[facade] FFO@0.2: 570 pairs AUC@5 0.960
+[facade] FFO@0.3: 855 pairs AUC@5 0.961
+[facade] FFO@0.5: 1425 pairs AUC@5 0.976
+[facade] IGPS round 0: 75 pairs AUC@5 0.939 reg 76/76
+[facade] IGPS round 1: 113 pairs AUC@5 0.974 reg 76/76
+[facade] IGPS round 2: 142 pairs AUC@5 0.976 reg 76/76
+[facade] IGPS round 3: 180 pairs AUC@5 0.961 reg 76/76
+[facade] IGPS round 4: 225 pairs AUC@5 0.961 reg 76/76
+[facade] IGPS round 5: 282 pairs AUC@5 0.962 reg 76/76
+[facade] IGPS round 6: 285 pairs AUC@5 0.962 reg 76/76
+[facade] IGPS round 7: 357 pairs AUC@5 0.977 reg 76/76
+[facade] IGPS round 8: 428 pairs AUC@5 0.962 reg 76/76
+[facade] IGPS round 9: 535 pairs AUC@5 0.964 reg 76/76
+[facade] IGPS round 10: 570 pairs AUC@5 0.963 reg 76/76
+[facade] IGPS round 11: 713 pairs AUC@5 0.962 reg 76/76
+[facade] IGPS round 12: 855 pairs AUC@5 0.962 reg 76/76
+[facade] IGPS round 13: 1069 pairs AUC@5 0.979 reg 76/76
+[facade] IGPS round 14: 1337 pairs AUC@5 0.977 reg 76/76
+[facade] IGPS round 15: 1425 pairs AUC@5 0.962 reg 76/76
+[facade] ORACLE round 0: 75 pairs AUC@5 0.939 reg 76/76
+[facade] ORACLE round 1: 113 pairs AUC@5 0.961 reg 76/76
+[facade] ORACLE round 2: 142 pairs AUC@5 0.963 reg 76/76
+[facade] ORACLE round 3: 180 pairs AUC@5 0.961 reg 76/76
+[facade] ORACLE round 4: 225 pairs AUC@5 0.975 reg 76/76
+[facade] ORACLE round 5: 282 pairs AUC@5 0.963 reg 76/76
+[facade] ORACLE round 6: 285 pairs AUC@5 0.975 reg 76/76
+[facade] ORACLE round 7: 357 pairs AUC@5 0.964 reg 76/76
+[facade] ORACLE round 8: 428 pairs AUC@5 0.961 reg 76/76
+[facade] ORACLE round 9: 535 pairs AUC@5 0.978 reg 76/76
+[facade] ORACLE round 10: 570 pairs AUC@5 0.978 reg 76/76
+[facade] ORACLE round 11: 713 pairs AUC@5 0.961 reg 76/76
+[facade] ORACLE round 12: 855 pairs AUC@5 0.961 reg 76/76
+[facade] ORACLE round 13: 1069 pairs AUC@5 0.964 reg 76/76
+[facade] ORACLE round 14: 1337 pairs AUC@5 0.978 reg 76/76
+[facade] ORACLE round 15: 1425 pairs AUC@5 0.962 reg 76/76
+IGPS_RUN_DONE

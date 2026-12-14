@@ -85,3 +85,129 @@ The report's kill rule ("if top-k reaches exhaustive AUC at 20% of the pairs, st
 **INCONCLUSIVE** otherwise.
 
 The pilot runs once with this protocol. If a bug forces a re-run, the fix and the reason are logged below. The decision rule does not change.
+
+---
+
+## Results (appended after the run; the rules above are unchanged)
+
+Runs: EXH + RET in job 979550; FFO in 979552; IGPS + ORACLE for all 13 scenes in job 983172 (after the fix below). Aggregation: `python scripts/igps/analyze.py` → `results/igps/summary.{json,md}`, `results/igps/igps_curve.png`.
+
+![IGPS pilot curves](results/igps/igps_curve.png)
+
+Mean AUC@5° over the 13 scenes; column headers give the budget and the pairs summed over scenes.
+
+| selector | 5% (520) | 10% (927) | 15% (1384) | 20% (1845) | 30% (2769) | 50% (4609) | 100% (9222) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| RET | 0.599 | 0.772 | 0.841 | 0.875 | 0.943 | 0.953 | |
+| FFO | 0.506 | 0.725 | 0.810 | 0.852 | 0.902 | 0.956 | |
+| IGPS | 0.784 | 0.859 | 0.869 | 0.890 | 0.903 | 0.955 | |
+| ORACLE | 0.780 | 0.853 | 0.867 | 0.946 | 0.955 | 0.951 | |
+| EXH |  |  |  |  |  |  | 0.958 |
+
+Per scene AUC@5 at 10% / 20% of pairs (RET, FFO, IGPS, ORACLE; EXH):
+
+| scene | N | RET | FFO | IGPS | ORACLE | EXH |
+|---|---:|---|---|---|---|---:|
+| courtyard | 38 | 0.918/0.965 | 0.901/0.968 | 0.966/0.971 | 0.972/0.972 | 0.973 |
+| delivery_area | 44 | 0.980/0.981 | 0.807/0.980 | 0.979/0.981 | 0.979/0.980 | 0.979 |
+| electro | 45 | 0.870/0.848 | 0.768/0.921 | 0.940/0.840 | 0.817/0.866 | 0.922 |
+| facade | 76 | 0.960/0.976 | 0.960/0.960 | 0.962/0.963 | 0.975/0.978 | 0.964 |
+| kicker | 31 | 0.712/0.967 | 0.704/0.915 | 0.908/0.925 | 0.938/0.973 | 0.975 |
+| meadow | 15 | 0.652/0.645 | 0.744/0.779 | 0.829/0.886 | 0.829/0.901 | 0.920 |
+| office | 26 | 0.520/0.847 | 0.485/0.827 | 0.809/0.846 | 0.811/0.847 | 0.867 |
+| pipes | 14 | 0.388/0.644 | 0.310/0.427 | 0.491/0.871 | 0.491/0.888 | 0.965 |
+| playground | 38 | 0.931/0.978 | 0.968/0.978 | 0.970/0.973 | 0.968/0.978 | 0.979 |
+| relief | 31 | 0.978/0.979 | 0.675/0.985 | 0.978/0.982 | 0.976/0.981 | 0.981 |
+| relief_2 | 31 | 0.976/0.984 | 0.974/0.977 | 0.976/0.978 | 0.983/0.985 | 0.986 |
+| terrace | 23 | 0.765/0.976 | 0.765/0.975 | 0.968/0.974 | 0.970/0.977 | 0.977 |
+| terrains | 42 | 0.385/0.580 | 0.366/0.383 | 0.385/0.384 | 0.385/0.972 | 0.967 |
+
+Secondary (mean over the 13 scenes; AUC@1 / AUC@3 / AUC@10 / AUC@5 without meadow):
+
+| | 10% | 20% |
+|---|---|---|
+| RET | 0.563 / 0.720 / 0.830 / 0.782 | 0.724 / 0.839 / 0.910 / 0.894 |
+| FFO | 0.502 / 0.660 / 0.800 / 0.724 | 0.695 / 0.813 / 0.895 / 0.858 |
+| IGPS | 0.676 / 0.814 / 0.907 / 0.861 | 0.739 / 0.854 / 0.928 / 0.891 |
+| ORACLE | 0.679 / 0.810 / 0.904 / 0.855 | 0.801 / 0.917 / 0.970 / 0.950 |
+| EXH (100%) | 0.833 / 0.934 / 0.977 / 0.961 | |
+
+Wall-clock, summed over scenes (s). Matching = cached per-pair rate × pairs; mapper = every mapper run up to the budget (all closed-loop rounds); selection = scoring (coarse retrieval for RET, π³ overlap for the others; π³ inference itself not counted) + closed-loop selection.
+
+| | matching | mapper | selection | total |
+|---|---:|---:|---:|---:|
+| RET@10% / 20% | 46 / 92 | 91 / 100 | 111 / 111 | 248 / 303 |
+| FFO@10% / 20% | 46 / 92 | 81 / 102 | 2 / 2 | 130 / 196 |
+| IGPS@10% / 20% | 46 / 92 | 307 / 656 | 81 / 162 | 435 / 909 |
+| ORACLE@10% / 20% | 46 / 92 | 325 / 692 | 79 / 152 | 451 / 936 |
+| EXH | 459 | 151 | 0 | 609 |
+
+With the cached BLAS matcher, matching is cheap relative to re-running the mapper, so the closed loop costs more wall-clock than exhaustive matching at 20% (909 s vs 609 s). Saving wall-clock would need incremental mapping or fewer rounds.
+
+**Prediction check.** Spearman ρ between the predicted and the ORACLE gain at IGPS round 0, median over the scenes: **ρ̃ = 0.742**. Per scene: courtyard 0.784, delivery_area 0.915, electro 0.592, facade 0.800, kicker 0.575, meadow 0.742, office 0.382, pipes 0.255, playground 0.844, relief 0.688, relief_2 0.671, terrace 0.834, terrains 0.762. Median ρ of the predicted vs real inlier counts: 0.802. Median ρ of o_ij vs the ORACLE gain: 0.754, so the overlap alone already ranks pairs about as well.
+
+### Decision under the pre-registered rule
+
+A_EXH = 0.9581. BL(0.10) = 0.7720 (RET), BL(0.20) = 0.8746 (RET).
+
+| condition | value | holds? |
+|---|---|---|
+| K1: A_RET(0.20) ≥ A_EXH − 0.005 | 0.875 vs 0.953 | no |
+| K1′: ORACLE − RET < 0.01 at 10% and 20% | +0.081, +0.071 | no |
+| K2: IGPS − BL < 0.005 at 10% and 20% | +0.087, +0.016 | no |
+| K3: ρ̃ < 0.3 and IGPS − BL < 0.01 at both | ρ̃ = 0.742 | no |
+| GO: IGPS − BL ≥ 0.01 with ≥ 8/13 per-scene wins | 10%: +0.087, 12/13; 20%: +0.016, 3/13 | yes (at 10%) |
+| GO: A_IGPS(0.20) ≥ A_EXH − 0.005 (headline) | 0.890 vs 0.953 | **no** |
+| GO: ρ̃ ≥ 0.5 | 0.742 | yes |
+
+**Verdict: INCONCLUSIVE.** No kill condition holds. IGPS clearly beats the open-loop baselines at small budgets: +0.087 AUC@5 at 10%, winning on 12 of 13 scenes, and tracking the oracle up to 15%. At 20% its margin shrinks to +0.016 and it wins on only 3 of 13 scenes. It is far from the headline claim of exhaustive accuracy with ≤20% of the pairs (0.890 vs 0.953), while the ORACLE nearly reaches it (0.946). The gap between IGPS and ORACLE at 20% comes mostly from three scenes:
+- **terrains:** IGPS 0.384 vs ORACLE 0.972. The model stays split in 3 track components for rounds 0–9, and the predicted gain never picks the bridging pairs.
+- **pipes:** 0.871 vs 0.888.
+- **kicker:** 0.925 vs 0.973.
+
+Caveat: the mapper is not monotone in the pair set. On facade, IGPS and ORACLE swing between 0.961 and 0.979 from one round to the next, and on electro IGPS scores 0.940 at 10% but 0.840 at 20%. So per-scene differences below about 0.02 are within run-to-run noise.
+
+### Deviation: covariance bug fix and re-run of IGPS / ORACLE
+
+**Crash.** Job 979552 crashed on **kicker** after IGPS round 0 (30 pairs), while building the state for round 1. `np.linalg.eigvalsh` raised "Eigenvalues did not converge" because Σ contained inf/NaN.
+
+**Root cause.** The mapper kept cameras 0 and 9 registered at their π³-initialised poses, but filtered out all of their 3D points. Their rows in the reduced camera system S are therefore zero, so S has 7 + 2 × 6 = 19 null modes. The code removed only the 7 smallest eigenmodes, divided by exact zeros, and got inf, then NaN in the matrix product.
+
+The same flaw hit round 0 of **pipes** (two track components, 12 + 2 cameras) and **meadow** (10 + 5) without raising an error. Each extra component adds 7 null modes. Their round-off eigenvalues (~1e-16 relative) were inverted into meaningless, huge variances. That affected the first batch and the round-0 Spearman ρ of those scenes. The checks used the saved models in `.../igps_pilot/runs`.
+
+**Fix** (commit 1960235, `scripts/igps/igps.py`):
+1. A registered camera that no 3D point links to another camera has no BA information. It is treated exactly as the protocol treats an unregistered camera: aligned π³ pose and prior σ (5°, 0.1 × radius). It is also excluded from the similarity alignment and the outlier flag.
+2. Σ is computed per connected component of the track graph. For each component it is pinv(S_component) without **that component's** 7 gauge modes. This is the exact pseudo-inverse, since cross-component blocks of S are zero. The remaining eigenvalues are floored at 1e-12 × the component maximum: a damped inverse with λ = 1e-12·w_max that only touches numerically null modes. Normally the first non-gauge eigenvalue is ≥ 1e-9 × w_max.
+3. A smaller component's placement relative to the largest is constrained only by the π³ initialisation, so the same prior is added to its cameras' blocks.
+
+For a single, fully observed component, the result is identical to the pre-registered formula. That was the case for 72 of the 76 saved pre-fix rounds.
+
+**Test.** `python/tests/test_igps_covariance.py` covers:
+- synthetic cases: connected, which must equal the old formula; an unobserved camera; two components;
+- a regression test on the saved crash state, `igps_pilot/crash_979552/kicker_IGPS_r0`, where the old formula is non-finite and `eigvalsh` raises. The new State is finite, with cameras 0 and 9 unconstrained and given the prior.
+
+**Re-run.** For one consistent code version, all IGPS and ORACLE entries were discarded and re-run for all 13 scenes in job 983172. That includes the 4 scenes finished before the crash. The pre-fix entries are kept in commit d247607. EXH, RET and FFO do not use Σ and were not re-run. Rounds in the re-run that went through the new paths:
+- electro r0: 3 components;
+- kicker r0–r8: unconstrained cameras;
+- meadow r0–r1: 2 components;
+- pipes r0: 2 components;
+- terrains r0–r10: 3 or 2 components.
+
+**Analysis script.** `scripts/igps/analyze.py` was run for the first time here. Its wall-clock accounting was extended before use:
+- it adds the scoring cost (coarse retrieval for RET, π³ overlap for FFO, IGPS and ORACLE) and a total;
+- the closed-loop accounting of all mapper rounds up to the budget was checked and left as it was.
+
+This affects only the secondary wall-clock numbers. The decision-rule code is unchanged.
+
+### Compute
+
+All of it ran on the cse595f26_class account (`sacct`):
+
+| job | partition | resources | elapsed |
+|---|---|---|---|
+| 979550 (EXH, RET) | standard | 8 CPU | 16:06 |
+| 979552 (FFO, crashed) | standard | 8 CPU | 6:15 |
+| 983172 (FFO resume, IGPS, ORACLE) | standard | 8 CPU | 57:22 |
+| 979551 (π³ prep) | gpu | 1 GPU + 4 CPU | 3:36 |
+
+That totals ≈ 10.6 CPU-h and 0.06 GPU-h. No other account was used.
