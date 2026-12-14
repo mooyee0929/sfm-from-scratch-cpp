@@ -140,3 +140,26 @@ The full tables are in `pilot/results/tables.md`, and the decision quantities in
 | 982393 π³ | 1.56 |
 | 982394 VGGT-Ω | 1.19 |
 | **total** | **≈ 5.5 of 8** |
+
+
+---
+
+## 4. Round 2 / Amendment B: Joint-MAP Z₄-Sync + Quality-Gated Edges (Pre-registered 2026-12-14)
+
+Status: **pre-registered before any Round-2 GPU run.**
+
+### Diagnosis of Round 1 (`INCONCLUSIVE`)
+1. Two-stage spectral + refine (`z4+cls`) solved relative turns ignoring unary classifier confidences (`cls_logp`), then only chose one global 4-way offset. On Mip-NeRF 360 where 33% of edges fail while the classifier is 100% accurate (`margin ~8.2` nats), bad pairwise edges overrode confident unary predictions (`Δ = −0.086`).
+2. `edges_from_table` accepted any pair with `s[0] >= 20` regardless of runner-up inliers, admitting near-tied ambiguous edges.
+3. On ETH3D `office` (low-overlap interior shots with `deg ∈ {0, 1, 2}` and uncertain classifier `margin ≤ 2.0`), without an upright prior `0.5–1.3%` uncertain upright frames flipped.
+
+### Fixed Round-2 Method (`z4map`, no hyperparameter sweep on evaluation sets)
+1. **Quality-gated edges (`edges_from_table(..., min_inliers=20, min_ratio=2.0)`):** reject near-tied 90° edges unless `best >= 2.0 * max(second_best, 1)`; weight `w_ij = log(1 + best - second_best)`.
+2. **Joint-MAP Z₄ inference (`sync.solve_joint`):** maximise
+   `sum_i (cls_logp[i, o_i] + prior0 * [o_i == 0]) + alpha * sum_(i,j) w_ij * [o_i - o_j == r_ij]`
+   with fixed theoretical upright prior `prior0 = log(12) ≈ 2.4849` (80% upright vs 20% across 3 rotations) and fixed coupling `alpha = 0.5`.
+3. **Stronger baseline comparison:** alongside Round-1 `cls` and `tta`, compare against **`cls+prior0`** (`alpha = 0`, same `prior0 = log(12)`), testing whether multi-view sync still beats prior-calibrated single-image classification (`Δ_vs_cls_prior0 > 0` with CI > 0).
+4. **Unseen OOD Stress Test (`synth50`):** on set `0` of all 13 ETH3D + 7 Mip-NeRF 360 scenes (`20` sets, completely unseen in Round 1), randomly rotate **6 of 12 (50%)** photos and evaluate `none, oracle, cls, cls+prior0, z4map` across all 3 models (`VGGT-1B, π³, VGGT-Ω`).
+
+### Round-2 Decision Rule
+Evaluate `z4map` under the exact Round-1 Section 2 **GO / KILL** rule (comparing against `max(cls, tta)`), PLUS require beating `cls+prior0` (`delta_vs_cls_prior0 > 0` on ETH3D with CI > 0 on ≥ 2 of 3 models) and positive recovery over `cls+prior0` on `synth50`.

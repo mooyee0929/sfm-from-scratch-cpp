@@ -14,17 +14,19 @@ import numpy as np
 MIN_INLIERS = 20
 
 
-def edges_from_table(T: np.ndarray, min_inliers: int = MIN_INLIERS):
+def edges_from_table(T: np.ndarray, min_inliers: int = MIN_INLIERS, min_ratio: float = 1.0):
     """T[i, j, r] (i < j) -> list of (i, j, r_ij, weight); weight = log(1 + best - second best).
 
     The log keeps one strong wrong edge (repetitive structure) from outvoting several
-    moderate correct ones (tested on synthetic graphs in scripts/test_sync.py)."""
+    moderate correct ones (tested on synthetic graphs in scripts/test_sync.py).
+    Optional min_ratio rejects near-tied 90-degree ambiguous pairs (best < min_ratio * second_best).
+    """
     n = T.shape[0]
     out = []
     for i in range(n):
         for j in range(i + 1, n):
             s = np.sort(T[i, j])[::-1]
-            if s[0] >= min_inliers:
+            if s[0] >= min_inliers and s[0] >= min_ratio * max(s[1], 1):
                 out.append((i, j, int(np.argmax(T[i, j])), float(np.log1p(s[0] - s[1]))))
     return out
 
@@ -111,3 +113,50 @@ def solve(n: int, edges, cls_logp: np.ndarray | None = None, min_comp_majority: 
             g = int(np.argmax(scores))
         o[comp] = (rel[comp] - g) % 4
     return o
+
+
+def solve_joint(n: int, edges, cls_logp: np.ndarray, alpha: float = 0.5,
+                prior0: float = 2.4849066497880004) -> np.ndarray:
+    """Joint MAP over Z4^n balancing unary classifier log-probs (+ upright prior) and Z4 edges.
+
+    Maximises sum_i (cls_logp[i, o_i] + prior0 * [o_i == 0]) + alpha * sum_{(i,j)} w_ij [o_i - o_j = r_ij].
+    Multi-start coordinate ascent over {all-0, argmax(unary), argmax(cls), solve(z4+cls), 4 shifts}.
+    """
+    unary = np.asarray(cls_logp, float).copy()
+    unary[:, 0] += float(prior0)
+    if alpha <= 0 or not edges:
+        return np.argmax(unary, axis=1)
+    nbr = [[] for _ in range(n)]
+    for i, j, r, w in edges:
+        nbr[i].append((j, r, w, +1))
+        nbr[j].append((i, r, w, -1))
+
+    def obj(o: np.ndarray) -> float:
+        u = float(sum(unary[i, o[i]] for i in range(n)))
+        p = float(sum(w for i, j, r, w in edges if (o[i] - o[j]) % 4 == r))
+        return u + alpha * p
+
+    def climb(o0: np.ndarray) -> np.ndarray:
+        o = o0.copy()
+        for _ in range(30):
+            changed = False
+            for i in range(n):
+                sc = unary[i].copy()
+                for j, r, w, sign in nbr[i]:
+                    sc[(o[j] + sign * r) % 4] += alpha * w
+                b = int(np.argmax(sc))
+                if b != o[i] and sc[b] > sc[o[i]] + 1e-9:
+                    o[i] = b
+                    changed = True
+            if not changed:
+                break
+        return o
+
+    rel = refine(n, edges, spectral(n, edges))
+    starts = [
+        np.zeros(n, int),
+        np.argmax(unary, axis=1),
+        np.argmax(cls_logp, axis=1),
+        solve(n, edges, cls_logp),
+    ] + [(rel - g) % 4 for g in range(4)]
+    return max((climb(s) for s in starts), key=obj)
