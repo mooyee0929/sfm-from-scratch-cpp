@@ -9,7 +9,7 @@ Sums over the 13 ETH3D high-res training scenes, 8 CPU threads (Xeon Gold 6254);
 | + retrieval (k=20) | 0.930 | 0.944 | 0.950 | 448/454 | 79 | 289 | – | 303 | 682 | 8 CPU threads |
 | + Cauchy, 10 local BA iterations | 0.939 | 0.949 | 0.955 | 448/454 | 85 | 459 | – | 364 | 915 | 8 CPU threads |
 | + all helpful mapper options | 0.937 | 0.948 | 0.954 | 448/454 | 85 | 459 | – | 391 | 941 | 8 CPU threads |
-| final: retrieval + Cauchy + 10 local BA it. | 0.938 | 0.948 | 0.955 | 448/454 | 79 | 289 | – | 339 | 714 | 8 CPU threads |
+| fast: retrieval + Cauchy + 10 local BA it. | 0.938 | 0.948 | 0.955 | 448/454 | 79 | 289 | – | 339 | 714 | 8 CPU threads |
 | hybrid: π³ init + global BA | 0.949 | 0.954 | 0.974 | 454/454 | 85 | 459 | 206 | 279 | 1035 | 8 CPU threads + V100 (π³) |
 | hybrid, fast + all options | 0.958 | 0.961 | 0.977 | 453/454 | 85 | 459 | 206 | 134 | 891 | 8 CPU threads + V100 (π³) |
 | hybrid, fast + Cauchy | 0.955 | 0.959 | 0.975 | 453/454 | 85 | 459 | 206 | 126 | 882 | 8 CPU threads + V100 (π³) |

@@ -93,7 +93,7 @@ The tables therefore give the 13-scene mean and also the mean over the other 12 
 - **Speed and accuracy.** The fast pipeline is 7.9× faster than the merged one and 1.5× faster than COLMAP. The accurate pipeline equals COLMAP's accuracy outside meadow, in the same time.
 - **The hybrid is the most accurate on every measure.** On meadow, all incremental pipelines, COLMAP's included, register 14 or 15 of 15 images depending on the run.
 
-<p align="center"><img src="assets/improve_speed_accuracy.png" alt="End-to-end time vs mean AUC@5 over 13 ETH3D scenes: the merged pipeline at 94 minutes, the BLAS matcher and final incremental pipeline at 12 to 15 minutes, the hybrid above COLMAP's range at 11 to 15 minutes, COLMAP at 18 minutes" width="760"></p>
+<p align="center"><img src="assets/improve_speed_accuracy.png" alt="End-to-end time vs mean AUC@5 over 13 ETH3D scenes: the merged pipeline at 94 minutes, the BLAS matcher and fast pipeline at 12 to 15 minutes, the accurate pipeline next to COLMAP at 17 to 18 minutes, the hybrids above COLMAP's range at 15 to 17 minutes, ALIKED+LightGlue at 44 minutes, log time axis" width="760"></p>
 
 ### 1. Speed: where the time went, and what changed
 
@@ -105,7 +105,7 @@ Profiling per stage showed that the C++ mapper was not the bottleneck. **Matchin
 - **Retrieval-based pair selection.** All pairs are first matched on the 1024 strongest keypoints, then each image keeps its 20 best partners. That cuts the fully matched pairs from 9222 to 5221, and matching time by a further 37%, at an AUC cost of 0.0008. With 10 partners it saves more but costs 0.007 AUC, so k=20 is the setting used.
 - **BA scheduling.** 10 instead of 25 local-BA iterations cuts mapper time by 13% at the same AUC. A global BA every +30% of new images instead of every +15% saves 18% but loses 0.001 AUC, so it is not used.
 
-Our final incremental pipeline is 1.5× faster end to end than COLMAP (11.9 vs 17.7 min). COLMAP's own mapper is now the slowest single stage in the comparison (436 s vs our 339 s).
+The fast pipeline is 1.5× faster end to end than COLMAP (11.9 vs 17.7 min). COLMAP's own mapper is now the slowest single stage in the comparison (436 s vs our 339 s).
 
 ### 2. Accuracy: one mapper change at a time
 
@@ -116,7 +116,7 @@ Each option is run alone on the same features (BLAS matcher), against the defaul
 - **Robust loss** matters most. A Cauchy loss with a 2 px scale gains +0.0088, and Huber with 1 px gains +0.0067. Both make BA slower (+37% and +67%). With no robust loss, BA is 63% faster but loses 0.004.
 - **Minimum triangulation angle** 1.0° instead of 1.5° gains +0.0033. 2° loses 0.003, and 3° loses 0.039 and registers 11 fewer images.
 - **MSAC scoring with LO-RANSAC** gains +0.0017 and is 12% faster, because better models end RANSAC earlier. **Track completion** gains +0.0014. **Track merging** has no effect here, and neither does a larger local-BA window.
-- **The gains do not add up.** All helpful options together reach 0.937, which is *below* Cauchy alone (0.939). The final pipeline therefore uses only Cauchy with 10 local-BA iterations: 0.939 at +8% mapper time instead of +37%.
+- **The gains do not add up.** All helpful options together reach 0.937, which is *below* Cauchy alone (0.939). The fast and accurate pipelines therefore use only Cauchy with 10 local-BA iterations: 0.939 at +8% mapper time instead of +37%.
 
 ### 3. Where the remaining gap to COLMAP is: the front-end, not the mapper
 
@@ -197,7 +197,7 @@ Our refinement ([`refine_from_poses`](src/incremental_sfm.cpp)) proceeds in four
 
 The hybrid gets the best mean AUC@5 of every pipeline here (0.958, 453 of 454 images). Its mapper takes 134 s, against 339 s for our incremental mapper and 436 s for COLMAP's. Its accuracy differs by scene. Per scene, AUC@5 with registered/total images:
 
-| scene | ours, final incremental | hybrid | COLMAP (best run) |
+| scene | ours, fast | hybrid | COLMAP (best run) |
 |---|---|---|---|
 | courtyard | 0.974 (38/38) | 0.973 (38/38) | **0.983** (38/38) |
 | delivery_area | 0.980 (44/44) | 0.979 (44/44) | **0.984** (44/44) |

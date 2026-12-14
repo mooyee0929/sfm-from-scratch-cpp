@@ -125,17 +125,20 @@ def stage_chart(rows: list[tuple[str, str]], out: Path) -> None:
     """Stacked horizontal bars: where the time goes, summed over all scenes."""
     stages = [("extract", "feature extraction"), ("match", "matching"),
               ("verify", "geometric verification"), ("local_ba", "local BA"),
-              ("global_ba", "global BA"), ("other", "rest of the mapper")]
+              ("global_ba", "global BA"), ("other", "rest (other mapper stages, I/O)")]
     colors = dict(zip([k for k, _ in stages], SLOTS))
     fig, ax = plt.subplots(figsize=(10, 0.62 * len(rows) + 1.5), dpi=150)
     y = np.arange(len(rows))[::-1]
     for yi, (name, label) in zip(y, rows):
         s = summary(name)
         if name == "colmap":
-            parts = {"extract": s["extract"], "match": s["match"], "other": s["mapper"]}
+            parts = {"extract": s["extract"], "match": s["match"]}
         else:
             parts = {k: s.get(k, 0.0) for k in ("extract", "match", "verify", "local_ba", "global_ba")}
-            parts["other"] = s["mapper"] - s["verify"] - s["local_ba"] - s["global_ba"]
+
+        # The rest makes the bar end at the end-to-end wall time (mapper stages not shown,
+        # process start-up, reading and writing files).
+        parts["other"] = s["wall"] - sum(parts.values())
         left = 0.0
         for k, _ in stages:
             v = parts.get(k, 0.0)
@@ -156,6 +159,19 @@ def stage_chart(rows: list[tuple[str, str]], out: Path) -> None:
     plt.close(fig)
 
 
+# Label placement (points offset, alignment) where the default would collide.
+LABEL_OFFSETS = {
+    "hybrid_best": (-8, 4, "right"),
+    "hybrid_colmap_sift": (8, 0, "left"),
+    "colmap": (8, 0, "left"),
+    "final_colmap_sift": (8, -6, "left"),
+    "final": (8, -7, "left"),
+    "blas": (8, 0, "left"),
+    "baseline": (-8, 6, "right"),
+    "aliked_lg_rot": (-8, 0, "right"),
+}
+
+
 def speed_accuracy_chart(points: list[tuple[str, str, str]], out: Path) -> None:
     """End-to-end time vs mean AUC@5; one marker per pipeline, labelled directly."""
     fig, ax = plt.subplots(figsize=(7.5, 4.4), dpi=150)
@@ -173,13 +189,19 @@ def speed_accuracy_chart(points: list[tuple[str, str, str]], out: Path) -> None:
             ax.vlines(x, min(a), max(a), color=color, lw=2, zorder=2)
             label = f"{label} (mean of {len(reps)} runs, bar: min–max)"
         ax.scatter(x, y, s=70, color=color, edgecolor="white", linewidth=2, zorder=3)
-        ax.annotate(label, (x, y), xytext=(7, 4), textcoords="offset points", fontsize=8.5, color=TEXT)
+        dx, dy, ha = LABEL_OFFSETS.get(name, (7, 4, "left"))
+        ax.annotate(label, (x, y), xytext=(dx, dy), textcoords="offset points", fontsize=8.5, color=TEXT,
+                    ha=ha, va="center")
     fam = [(OURS, "our incremental SfM"), (SLOTS[2], "hybrid (π³ init)"), (SLOTS[3], "learned features"),
            (COLMAP, "COLMAP")]
     used = {c for _, _, c in points}
     ax.legend([plt.Line2D([], [], ls="", marker="o", ms=8, color=c) for c, _ in fam if c in used],
               [lab for c, lab in fam if c in used], frameon=False, fontsize=8.5, loc="lower right", bbox_to_anchor=(1.0, 0.1))
-    ax.set_xlabel("end-to-end time, minutes summed over 13 scenes")
+    ax.set_xscale("log")
+    ax.set_xlim(5.5, 130)
+    ax.set_xticks([10, 20, 50, 100], ["10", "20", "50", "100"])
+    ax.minorticks_off()
+    ax.set_xlabel("end-to-end time, minutes summed over 13 scenes (log scale)")
     ax.set_ylabel("mean pose AUC@5°")
     ax.set_title("Speed vs accuracy (up and to the left is better)", loc="left", fontsize=11, color=TEXT)
     _style(ax, "both")
@@ -277,7 +299,7 @@ def main() -> None:
         ("baseline", "before: OpenCV BFMatcher"), ("blas", "BLAS matcher"),
         ("coarse20", "+ retrieval (k=20)"), ("cauchy_lba10", "+ Cauchy, 10 local BA iterations"),
         ("best", "+ all helpful mapper options"),
-        ("final", "final: retrieval + Cauchy + 10 local BA it."), ("hybrid_pi3", "hybrid: π³ init + global BA"),
+        ("final", "fast: retrieval + Cauchy + 10 local BA it."), ("hybrid_pi3", "hybrid: π³ init + global BA"),
         ("hybrid_best", "hybrid, fast + all options"), ("hybrid_cauchy", "hybrid, fast + Cauchy"),
         ("hybrid_final", "hybrid final: retrieval + π³ + Cauchy"),
         ("final_colmap_sift", "accurate: COLMAP's SIFT + retrieval + Cauchy"),
@@ -294,7 +316,7 @@ def main() -> None:
     pts = [(n, l, COLMAP if n == "colmap" else (SLOTS[2] if "hybrid" in n else
                                                SLOTS[3] if "aliked" in n else OURS))
            for n, l in pipelines
-           if n in ("baseline", "blas", "final", "final_colmap_sift", "hybrid_best", "hybrid_final",
+           if n in ("baseline", "blas", "final", "final_colmap_sift", "hybrid_best",
                     "hybrid_colmap_sift", "aliked_lg_rot", "colmap")]
     speed_accuracy_chart(pts, ASSETS / "improve_speed_accuracy.png")
     abl = [(n, l) for n, l in ABLATIONS if n in have]
