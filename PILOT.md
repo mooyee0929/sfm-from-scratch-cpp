@@ -98,3 +98,45 @@ inlier-margin weights. Changed before touching any image: edge weight = log(1 + 
 best inliers), and the rounded spectral solution is refined by coordinate ascent on the
 weighted number of satisfied edges. The test then recovers 199/200 with either gauge. No
 other rule changed.
+
+## 3. Results (jobs 982391–982394, cse595, 2026-12-14)
+
+The full tables are in `pilot/results/tables.md`, and the decision quantities in `pilot/results/summary.json`. Both come from `scripts/evaluate.py`.
+
+### Verdict: **INCONCLUSIVE**
+
+| rule | value | needed | result |
+|---|---|---|---|
+| K0 gap G (AUC@10) | 0.194 / 0.259 / 0.084 (VGGT-1B / π³ / VGGT-Ω) | ≥ 0.03 for some model | not killed |
+| K1 Recovery(tta), FF(tta) | 0.31, 21.8% | kill if ≥ 0.80 and ≤ 0.5% | not killed |
+| K2 headroom | per-image fixes are below the oracle | — | not killed |
+| K3 OA(z4+cls), Recovery(z4+cls) | 97.7%, 0.90 | ≥ 97%, ≥ 0.80 | passes |
+| GO: mean Δ over models | +0.042 | ≥ 0.02 | ✓ |
+| GO: Δ CI > 0 | VGGT-1B +0.073 [0.037, 0.113], VGGT-Ω +0.045 [0.023, 0.069]; π³ +0.008 [−0.012, 0.027] | ≥ 2 of 3 models | ✓ |
+| GO: FF(z4+cls) on ETH3D | 2.2% | ≤ 0.5% | **✗** |
+| GO: Mip-NeRF 360 Δ | −0.086 (all three models' CIs are below 0) | ≥ −0.005 | **✗ (reversal)** |
+
+### What happened
+
+- **ETH3D: the joint solve works, but not cleanly enough.** Orientation accuracy on `synth` is 0.977 for z4+cls and 0.906 for the classifier alone. The false-flip rate is 2.3%, against 9.9% for the classifier, so it is four times lower but still not near the ≤ 0.5% the hypothesis needs.
+  - TTA is unreliable for VGGT-1B and VGGT-Ω: it flips 39% and 24% of upright photos. Only π³ gets clean TTA (tta_own OA 1.000).
+- **Mip-NeRF 360: the method breaks what the classifier already got right.**
+  - The classifier alone is perfect there: OA 1.000 and 0 false flips on both `synth` and `clean`.
+  - z4+cls drops to OA 0.613, with 37.7% false flips.
+  - The cause is the pairwise relative-rotation matcher. Only 67% of its 360 edges are correct, against 97% on ETH3D. A synchronised solution built on 1-in-3 wrong edges overrides the correct per-image prior.
+  - A plausible but untested reason is that `images_4` is ~779 px wide, and the matcher was fixed at a 1024 px long side.
+- **What a round 2 would have to change.** These are post-hoc, so they are not part of this verdict.
+  - Gate the sync: keep the classifier's answer unless the graph's agreement on a flip is strong.
+  - Make the edge acceptance depend on match quality, not only on ≥ 20 inliers.
+  - This would be a new pre-registered amendment.
+
+### GPU cost
+
+| job | V100-h |
+|---|---|
+| 980581 (crashed, MAGSAC fix 398261a) | 0.07 |
+| 982391 (prep and smoke) | 0.31 |
+| 982392 VGGT-1B | 2.36 |
+| 982393 π³ | 1.56 |
+| 982394 VGGT-Ω | 1.19 |
+| **total** | **≈ 5.5 of 8** |
