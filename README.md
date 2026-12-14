@@ -68,6 +68,72 @@ On `office` ours registers all 26 cameras. COLMAP's largest model has 20; the si
 
 All numbers, including the dense-Schur timings, are in [`results/RESULTS.md`](results/RESULTS.md). It is generated from [`results/bal.json`](results/bal.json) and [`results/eth3d.json`](results/eth3d.json).
 
+## Phone demo
+
+<p align="center"><img src="assets/phone_inputs.jpg" alt="Five of the 38 input photos of a phone-captured indoor scene: a laundry basket, a suitcase and bags on a wooden floor, seen from around the loop" width="900"></p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/phone_dark.webp">
+    <img src="assets/phone_light.webp" alt="Rotating view of the phone reconstruction: coloured sparse points of the floor, basket, suitcase and bags, 38 camera frusta in red and the camera path in blue, two loops at different heights" width="500">
+  </picture>
+  <br>
+  <sub>Ours, fast pipeline + shared intrinsics: 38/38 photos registered, 34,600 points, 0.49 px mean reprojection error. The camera path makes two loops around the objects at two heights.</sub>
+</p>
+
+**Input.** The input is 38 photos of a phone-captured indoor scene, taken with an iPhone 15 Plus main camera (1×) in two loops around a few objects on a wooden floor. The photos come with no calibration. [`scripts/phone_demo.py prepare`](scripts/phone_demo.py) downscales them from 5712×4284 to 1600×1200 and keeps only the camera EXIF tags. The 35 mm equivalent focal length in EXIF (26 mm) gives a starting focal of 26/36 × 1600 = 1156 px. Every pipeline starts from that value and refines the focal and one radial distortion term in bundle adjustment.
+
+**Setup.** Everything ran on 8 threads of a Xeon Gold 6154, and π³ on one V100. The jobs are [`slurm/phone_demo.sbatch`](slurm/phone_demo.sbatch) (CPU) and [`slurm/phone_demo_gpu.sbatch`](slurm/phone_demo_gpu.sbatch) (GPU). There is no ground truth, so the table gives each pipeline's own statistics, and the next one shows how far the pipelines are from each other.
+
+| pipeline | registered | 3D points | mean reproj. error | focal | k1 | time |
+|---|---:|---:|---:|---:|---:|---:|
+| ours, fast (as merged) | 38/38 | 25,822 | 1.39 px | 1215 px | 0.098 | 76 s |
+| **ours, fast + shared intrinsics** | 38/38 | 34,600 | **0.49 px** | 1217 px | 0.013 | 77 s |
+| hybrid: π³ + our BA (as merged) | 38/38 | 32,097 | 1.52 px | 1220 px | 0.044 | 119 s |
+| hybrid + shared intrinsics | 38/38 | **34,798** | 0.53 px | 1220 px | 0.012 | 121 s |
+| COLMAP 4 (pycolmap) | 38/38 | 17,171 | 0.75 px | 1221 px | 0.009 | 73 s |
+
+How the time splits:
+- **Ours.** SIFT takes 9 s and matching 46 s (top-20 retrieval, 436 of 703 pairs). The mapper takes 18–19 s.
+- **Hybrid.** It reuses the same features. π³ takes 51 s on the GPU, of which 42 s is loading the model and 7 s is inference at 518×392. Its mapper then takes 11–12 s.
+- **COLMAP.** Extraction takes 15 s, matching 36 s and the mapper 23 s.
+
+**Agreement between pipelines.** COLMAP is the reference here. That doesn't make it correct; it is only another estimate. The measures are:
+- **Rotation and centre.** Each model is aligned to COLMAP's by a similarity transform on the camera centres. The table then gives the median difference in camera rotation, and the median difference in camera centre. The centre difference is a fraction of the median distance from a camera to the centroid of all cameras.
+- **Translation direction.** The angle between the relative translation directions of every image pair (703 pairs). It needs no alignment.
+
+| vs COLMAP | rotation, median | centre, median | translation direction, median / max | pose AUC@5° vs COLMAP |
+|---|---:|---:|---:|---:|
+| ours, fast (as merged) | 0.38° | 0.77% | 0.37° / 16.0° | 0.847 |
+| **ours, fast + shared intrinsics** | **0.08°** | **0.19%** | **0.08° / 1.5°** | **0.964** |
+| hybrid (as merged) | 0.10° | 0.37% | 0.22° / 8.0° | 0.899 |
+| **hybrid + shared intrinsics** | **0.06°** | **0.13%** | **0.06° / 1.0°** | **0.970** |
+| π³ alone (no BA) | 0.39° | 1.11% | 0.51° / 5.1° | 0.817 |
+
+Ours and the hybrid, both with shared intrinsics, are even closer to each other than either is to COLMAP: 0.05° in rotation, 0.08% in centre, and at most 0.56° in translation direction. All numbers are in `results/phone/compare.json`.
+
+**What the phone scene showed: a distortion bug in the uncalibrated mode.** With `--refine-intrinsics`, every image refines its own copy of f and k1 in bundle adjustment. Images that share a camera then get the mean f, but the k1 of whichever image came last. On ETH3D that hardly showed, but here it left k1 = 0.098 against COLMAP's 0.009. The written model then reprojects at 1.39 px, and its translation directions are up to 16° off from COLMAP's. Two opt-in mapper options fix this:
+- `mean_distortion` gives the shared camera the mean k1 and k2;
+- `final_shared_ba` ends the run with one more global BA that holds the shared camera fixed, so poses and points fit the single camera that is written out.
+
+With both, k1 is 0.013, the error drops to 0.49 px, and the agreement with COLMAP gets 4–5× closer.
+
+**They are not on by default**, because ETH3D disagrees ([`results/phone/eth3d_uncalibrated_options.json`](results/phone/eth3d_uncalibrated_options.json)). There the options were tested in the uncalibrated mode on the 6 scenes of the Results section, with the same features each time:
+
+| uncalibrated ETH3D, mean AUC@5° over 6 scenes | AUC@5° | mean reproj. error | better on |
+|---|---:|---:|---:|
+| default | 0.625 | 0.65–1.69 px | – |
+| `final_shared_ba` | **0.651** | 0.20–0.37 px | 4/6 scenes |
+| `mean_distortion` + `final_shared_ba` | 0.521 | 0.20–1.17 px | 2/6 scenes |
+
+- **`final_shared_ba` alone helps on ETH3D.** It gains on office (+0.10), meadow, relief and terrace, and registers the same images.
+- **`mean_distortion` hurts on ETH3D.** It changes the k1 that every later registration step sees. Meadow and office then lose images and collapse (AUC@5 0.16 → 0.01 and 0.40 → 0.05).
+- **On the phone scene it is the other way round.** `final_shared_ba` alone keeps k1 at 0.098 (0.77 px; 0.44° from COLMAP), and the mean k1 is what fixes it.
+
+The real fix is one shared intrinsics block in the bundle adjuster. Until that exists, the phone demo uses both options.
+
+**For 3DGS.** The *ours, fast + shared intrinsics* model is exported with COLMAP's undistorter (`phone_demo.py undistort`) as `images/`, `images_2/` and `sparse/0` (PINHOLE, 1585×1189). That is the input of the phone scene in [gaussian-splatting-from-scratch](https://github.com/mooyee0929/gaussian-splatting-from-scratch). It was chosen over the hybrid by a fixed rule: more registered images first, then the lower reprojection error. The two models differ by 0.05° in rotation.
+
 ## Improvements: measured on 13 ETH3D scenes
 
 This section changes the pipeline one step at a time and measures every change against the pipeline as it was merged. The evaluation covers all 13 ETH3D high-res training scenes (454 images): the 6 scenes above plus electro, facade, kicker, playground, relief_2, terrains and delivery_area.
@@ -266,14 +332,15 @@ To regenerate the figures in this README, run `python scripts/make_readme_figure
   - Our runs are deterministic and were run once; COLMAP was run three times.
   - All timings come from one node type, and the totals add GPU time to CPU time.
 - **Scope:** no loop closure, no dense MVS and no feature extractor of our own (by design).
-- **Uncalibrated mode:** it is much weaker than the calibrated one on meadow, office and pipes.
+- **Uncalibrated mode:** it is much weaker than the calibrated one on meadow, office and pipes. Part of the cause is that images refine their own intrinsics in BA and the shared camera keeps only the last k1; a shared intrinsics block in BA is not implemented.
 - **Docker:** the image is built and tested only on GitHub Actions (x86-64, `.github/workflows/docker.yml`); the development cluster has no Docker.
-- **Demo:** a phone-captured demo scene is coming soon.
+- **Phone demo:** one scene and no ground truth: it shows agreement between pipelines, not accuracy. Its intrinsics options help there but not, together, on uncalibrated ETH3D (see [Phone demo](#phone-demo)).
 
 ## Data and credits
 
 - **ETH3D** high-res multi-view benchmark (Schöps et al., CVPR 2017), licensed CC BY-NC-SA 4.0. The photos and every figure derived from them in this README (`assets/eth3d_inputs.jpg`, the GIFs, the camera plot) fall under that license.
 - **BAL**, Bundle Adjustment in the Large (Agarwal et al., ECCV 2010).
+- **Phone scene:** photographed for this repository. `assets/phone_inputs.jpg` and the `assets/phone_*.webp` animations come from it.
 - **Baselines:** COLMAP and Ceres Solver, through pycolmap. They are used only for comparison.
 
 The original project plan, in Chinese, is in [docs/PLAN.zh-TW.md](docs/PLAN.zh-TW.md).

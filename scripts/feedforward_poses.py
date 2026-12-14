@@ -9,6 +9,11 @@ growing a model image by image.
 reads DATA/<scene>/{images,dslr_calibration_undistorted} and writes
 WORK/<scene>/pi3_poses/. The model is loaded once for all scenes.
 
+  python scripts/feedforward_poses.py --images DIR --out OUT
+
+does the same for one folder of images without calibration (e.g. phone photos):
+every image in DIR, sorted by name; cameras.txt then holds a placeholder camera.
+
 π³ (Wang et al. 2025, https://github.com/yyfz233/Pi3, code and weights
 BSD-2-Clause) is cloned into third_party/Pi3. On a V100 it runs in fp16 (no
 bf16). Only image names and poses are written; cameras.txt holds the ground
@@ -57,10 +62,13 @@ def load_images(paths: list[Path], width: int):
     return torch.stack(imgs)
 
 
-def run_scene(model, images: Path, calibration: Path, out: Path, width: int) -> dict:
+def run_scene(model, images: Path, calibration: Path | None, out: Path, width: int) -> dict:
     import torch
 
-    names = sorted(im.name for im in read_images_text(calibration / "images.txt").values())
+    if calibration is not None:
+        names = sorted(im.name for im in read_images_text(calibration / "images.txt").values())
+    else:
+        names = sorted(p.name for p in images.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png"))
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
     t0 = time.perf_counter()
@@ -75,14 +83,23 @@ def run_scene(model, images: Path, calibration: Path, out: Path, width: int) -> 
     w2c = np.linalg.inv(c2w)
 
     out.mkdir(parents=True, exist_ok=True)
-    (out / "cameras.txt").write_text((calibration / "cameras.txt").read_text())
-    gt = {im.name: im for im in read_images_text(calibration / "images.txt").values()}
+    if calibration is not None:
+        (out / "cameras.txt").write_text((calibration / "cameras.txt").read_text())
+        camera_id = {im.name: im.camera_id for im in read_images_text(calibration / "images.txt").values()}
+    else:
+        # Placeholder intrinsics: the mapper takes them from features.bin, not from here.
+        from PIL import Image
+
+        with Image.open(images / names[0]) as im:
+            w, h = im.size
+        (out / "cameras.txt").write_text(f"1 SIMPLE_PINHOLE {w} {h} {1.2 * max(w, h)} {w / 2} {h / 2}\n")
+        camera_id = {n: 1 for n in names}
     lines = ["# IMAGE_ID, QW, QX, QY, QZ, TX, TY, TZ, CAMERA_ID, NAME", "#   (no 2D points)"]
     for k, n in enumerate(names):
         q = rotmat_to_quat(w2c[k, :3, :3])
         t = w2c[k, :3, 3]
         lines.append(f"{k + 1} {q[0]:.12g} {q[1]:.12g} {q[2]:.12g} {q[3]:.12g} "
-                     f"{t[0]:.12g} {t[1]:.12g} {t[2]:.12g} {gt[n].camera_id} {n}")
+                     f"{t[0]:.12g} {t[1]:.12g} {t[2]:.12g} {camera_id[n]} {n}")
         lines.append("")
     (out / "images.txt").write_text("\n".join(lines) + "\n")
     (out / "points3D.txt").write_text("# no points\n")
@@ -94,12 +111,16 @@ def run_scene(model, images: Path, calibration: Path, out: Path, width: int) -> 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", type=Path, required=True)
-    ap.add_argument("--work", type=Path, required=True)
-    ap.add_argument("--scenes", nargs="+", required=True)
+    ap.add_argument("--data", type=Path)
+    ap.add_argument("--work", type=Path)
+    ap.add_argument("--scenes", nargs="+", default=[])
+    ap.add_argument("--images", type=Path, default=None, help="one uncalibrated image folder")
+    ap.add_argument("--out", type=Path, default=None, help="output model folder for --images")
     ap.add_argument("--width", type=int, default=518)
     ap.add_argument("--out-name", default="pi3_poses", help="output dir name under WORK/<scene>")
     args = ap.parse_args()
+    if (args.images is None) == (not args.scenes) or (args.images is not None and args.out is None):
+        ap.error("give either --data/--work/--scenes or --images/--out")
 
     import torch
     from pi3.models.pi3 import Pi3
@@ -108,6 +129,11 @@ def main() -> None:
     model = Pi3.from_pretrained("yyfz233/Pi3").cuda().eval()
     torch.cuda.synchronize()
     model_load = time.perf_counter() - t0
+    if args.images is not None:
+        stats = run_scene(model, args.images, None, args.out, args.width)
+        stats["model_load_seconds"] = model_load
+        (args.out / "pi3_stats.json").write_text(json.dumps(stats, indent=2))
+        print(args.images, stats, flush=True)
     for s in args.scenes:
         sd = args.data / s
         out = args.work / s / args.out_name
