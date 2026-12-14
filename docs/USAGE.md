@@ -89,6 +89,7 @@ docker run --rm -v $PWD/data:/work/data sfm-from-scratch sfm reconstruct /work/d
 ```
 
 CI: `.github/workflows/ci.yml` builds and tests on Ubuntu and macOS on every push and pull request.
+`.github/workflows/docker.yml` builds the Docker image (which runs the tests) and smoke-tests the CLI, the bindings and ctest inside it, on pushes that change the Dockerfile or build files, or by hand (workflow_dispatch).
 
 ## Reproduce the numbers
 
