@@ -333,3 +333,70 @@ Implementation and tests:
 - `python/tests/test_igps_round2.py`: bridging, forced greedy, the quaternion writer, and the mapper on a synthetic scene (verification cache, warm start accuracy, PnP registration of an image missing from the previous model);
 - the job is `slurm/igps/run_r2.sbatch`;
 - the analysis is `python scripts/igps/analyze.py --round 2`, which writes `results/igps/summary_r2.{json,md}` and `igps_curve_r2.png`.
+
+## Round 2 results (job 990697, 2026-12-14)
+
+The full tables are in `results/igps/summary_r2.md` and the decision quantities in `results/igps/summary_r2.json`. `analyze.py --round 2` produced both inside the job.
+
+![AUC@5 vs pair budget, round 2](results/igps/igps_curve_r2.png)
+
+### Verdict: **INCONCLUSIVE**
+
+seed 0 and the 3-seed mean give the same result.
+
+| rule | seed 0 | 3-seed mean | result |
+|---|---|---|---|
+| K1–K3 (round 1 kills) | none | none | not killed |
+| K4: IGPS2@20% − 0.890 ≥ +0.02 | +0.048 | +0.047 | not killed |
+| GO margin and wins vs max(RET, FFO) | only at 10%: 12/13 wins | only at 10%: 12/13 wins | partial |
+| GO headline: IGPS2@20% ≥ 0.953 | 0.938 | — | **✗** |
+| GO ρ̃ (IG vs oracle rank agreement) | 0.742 | — | ✓ |
+| GO W: IGPS2 total time at 20% < EXH2 (same job) | 1201 s vs 718 s | — | **✗** |
+
+### Round 1 → round 2 (mean AUC@5 over 13 scenes, seed 0; EXH 0.958)
+
+| selector | 10% | 20% |
+|---|---|---|
+| IGPS | 0.859 → **0.851** | 0.890 → **0.938** |
+| ORACLE | 0.853 → 0.903 | 0.946 → 0.951 |
+| IGPS2B (bridging only) | 0.849 | 0.936 |
+| IGPS2W (warm start only) | 0.842 | 0.883 |
+| IGPS2R (retrieval bridging, exploratory, not in the decision) | 0.904 | 0.935 |
+
+### Reading
+
+- **Bridging fixes W1, the disconnected components; the warm start does not help accuracy.**
+  - On terrains at 20%, AUC@5 goes from 0.384 to 0.956 (EXH 0.967).
+  - Almost all of the gain at 20% comes from bridging: IGPS2B reaches 0.936, while IGPS2W reaches only 0.883.
+  - At 10%, terrains stays at 0.386. Only retrieval-scored bridging and ORACLE2 fix it there, which matches the pre-registration note that π³ overlap ranks the true bridges low on terrains.
+- **The remaining gap to the headline (0.938 vs 0.953) is in a few hard scenes:**
+
+  | scene | IGPS2@20% | EXH |
+  |---|---|---|
+  | pipes | 0.870 | 0.965 |
+  | electro | 0.888 | 0.922 |
+  | meadow | 0.863 | 0.920 |
+  | office | 0.836 | 0.867 |
+
+  ORACLE2 also stays below EXH on pipes (0.936), so part of this gap is the budget itself.
+- **Seed noise** for IGPS2 at 20% is small. The sd per scene is 0.025 on office, 0.024 on electro, 0.019 on meadow, 0.009 on kicker, and ≤ 0.006 elsewhere.
+- **W fails clearly, so the closed loop does not pay for itself on 9–42-image scenes.**
+  - IGPS2 at 20% costs 1.67× exhaustive: matching 92 s, mapper 734 s, selection 374 s.
+  - Warm rounds roughly halve each round's mapper time. But re-anchor rounds cost a full cold run, and the 11–14 rounds of selection add up.
+  - The cached BLAS matcher takes about 50 ms per pair, so matching only 20% of the pairs saves just 367 s.
+  - The wall-clock argument could only work on much larger scenes (150–300 images), where exhaustive matching grows quadratically. That was not tested.
+
+### Deviations
+
+- **Account and node.** 990697 was submitted to cse595 with a 7 h limit, but that account caps jobs at 4 h, so it never started there. The coordinator moved it to cse584f26_class with `scontrol`.
+  - It ran on a slower node: the EXH mapper took 259 s here, against 151 s in round 1.
+  - So W is judged against EXH2, re-timed in the same job, as pre-registered.
+- **IGPS2R** was added as an exploratory arm and is not used in the decision. The pre-registration says why.
+
+### Compute
+
+| job | account | elapsed | CPUs | CPU-h |
+|---|---|---|---|---|
+| 990697 | cse584f26_class (standard) | 3:36:28 | 8 | ≈ 28.9 |
+
+No GPU was used.
