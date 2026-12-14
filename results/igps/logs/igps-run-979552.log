@@ -1,0 +1,131 @@
+Model name:          Intel(R) Xeon(R) Gold 6254 CPU @ 3.10GHz
+[pipes] FFO@0.05: 13 pairs AUC@5 0.310
+[pipes] FFO@0.1: 13 pairs AUC@5 0.310
+[pipes] FFO@0.15: 14 pairs AUC@5 0.311
+[pipes] FFO@0.2: 18 pairs AUC@5 0.427
+[pipes] FFO@0.3: 27 pairs AUC@5 0.867
+[pipes] FFO@0.5: 46 pairs AUC@5 0.935
+[pipes] IGPS round 0: 13 pairs AUC@5 0.491 reg 14/14
+[pipes] IGPS round 1: 14 pairs AUC@5 0.694 reg 14/14
+[pipes] IGPS round 2: 18 pairs AUC@5 0.871 reg 14/14
+[pipes] IGPS round 3: 25 pairs AUC@5 0.926 reg 14/14
+[pipes] IGPS round 4: 27 pairs AUC@5 0.941 reg 14/14
+[pipes] IGPS round 5: 34 pairs AUC@5 0.938 reg 14/14
+[pipes] IGPS round 6: 43 pairs AUC@5 0.954 reg 14/14
+[pipes] IGPS round 7: 46 pairs AUC@5 0.958 reg 14/14
+[pipes] ORACLE round 0: 13 pairs AUC@5 0.491 reg 14/14
+[pipes] ORACLE round 1: 14 pairs AUC@5 0.725 reg 14/14
+[pipes] ORACLE round 2: 18 pairs AUC@5 0.920 reg 14/14
+[pipes] ORACLE round 3: 25 pairs AUC@5 0.938 reg 14/14
+[pipes] ORACLE round 4: 27 pairs AUC@5 0.938 reg 14/14
+[pipes] ORACLE round 5: 34 pairs AUC@5 0.957 reg 14/14
+[pipes] ORACLE round 6: 43 pairs AUC@5 0.943 reg 14/14
+[pipes] ORACLE round 7: 46 pairs AUC@5 0.944 reg 14/14
+[meadow] FFO@0.05: 14 pairs AUC@5 0.744
+[meadow] FFO@0.1: 14 pairs AUC@5 0.744
+[meadow] FFO@0.15: 16 pairs AUC@5 0.771
+[meadow] FFO@0.2: 21 pairs AUC@5 0.779
+[meadow] FFO@0.3: 32 pairs AUC@5 0.785
+[meadow] FFO@0.5: 52 pairs AUC@5 0.881
+[meadow] IGPS round 0: 14 pairs AUC@5 0.829 reg 15/15
+[meadow] IGPS round 1: 16 pairs AUC@5 0.874 reg 15/15
+[meadow] IGPS round 2: 21 pairs AUC@5 0.898 reg 15/15
+[meadow] IGPS round 3: 29 pairs AUC@5 0.908 reg 15/15
+[meadow] IGPS round 4: 32 pairs AUC@5 0.879 reg 15/15
+[meadow] IGPS round 5: 40 pairs AUC@5 0.880 reg 15/15
+[meadow] IGPS round 6: 50 pairs AUC@5 0.903 reg 15/15
+[meadow] IGPS round 7: 52 pairs AUC@5 0.902 reg 15/15
+[meadow] ORACLE round 0: 14 pairs AUC@5 0.829 reg 15/15
+[meadow] ORACLE round 1: 16 pairs AUC@5 0.861 reg 15/15
+[meadow] ORACLE round 2: 21 pairs AUC@5 0.927 reg 15/15
+[meadow] ORACLE round 3: 29 pairs AUC@5 0.924 reg 15/15
+[meadow] ORACLE round 4: 32 pairs AUC@5 0.936 reg 15/15
+[meadow] ORACLE round 5: 40 pairs AUC@5 0.931 reg 15/15
+[meadow] ORACLE round 6: 50 pairs AUC@5 0.905 reg 15/15
+[meadow] ORACLE round 7: 52 pairs AUC@5 0.924 reg 15/15
+[office] FFO@0.05: 25 pairs AUC@5 0.258
+[office] FFO@0.1: 32 pairs AUC@5 0.485
+[office] FFO@0.15: 49 pairs AUC@5 0.805
+[office] FFO@0.2: 65 pairs AUC@5 0.827
+[office] FFO@0.3: 98 pairs AUC@5 0.853
+[office] FFO@0.5: 162 pairs AUC@5 0.855
+[office] IGPS round 0: 25 pairs AUC@5 0.720 reg 25/26
+[office] IGPS round 1: 32 pairs AUC@5 0.809 reg 26/26
+[office] IGPS round 2: 45 pairs AUC@5 0.813 reg 26/26
+[office] IGPS round 3: 49 pairs AUC@5 0.799 reg 26/26
+[office] IGPS round 4: 62 pairs AUC@5 0.838 reg 26/26
+[office] IGPS round 5: 65 pairs AUC@5 0.846 reg 26/26
+[office] IGPS round 6: 82 pairs AUC@5 0.851 reg 26/26
+[office] IGPS round 7: 98 pairs AUC@5 0.855 reg 26/26
+[office] IGPS round 8: 123 pairs AUC@5 0.854 reg 26/26
+[office] IGPS round 9: 154 pairs AUC@5 0.847 reg 26/26
+[office] IGPS round 10: 162 pairs AUC@5 0.850 reg 26/26
+[office] ORACLE round 0: 25 pairs AUC@5 0.720 reg 25/26
+[office] ORACLE round 1: 32 pairs AUC@5 0.811 reg 26/26
+[office] ORACLE round 2: 45 pairs AUC@5 0.827 reg 26/26
+[office] ORACLE round 3: 49 pairs AUC@5 0.827 reg 26/26
+[office] ORACLE round 4: 62 pairs AUC@5 0.843 reg 26/26
+[office] ORACLE round 5: 65 pairs AUC@5 0.847 reg 26/26
+[office] ORACLE round 6: 82 pairs AUC@5 0.858 reg 26/26
+[office] ORACLE round 7: 98 pairs AUC@5 0.849 reg 26/26
+[office] ORACLE round 8: 123 pairs AUC@5 0.849 reg 26/26
+[office] ORACLE round 9: 154 pairs AUC@5 0.854 reg 26/26
+[office] ORACLE round 10: 162 pairs AUC@5 0.852 reg 26/26
+[terrace] FFO@0.05: 22 pairs AUC@5 0.739
+[terrace] FFO@0.1: 25 pairs AUC@5 0.765
+[terrace] FFO@0.15: 38 pairs AUC@5 0.973
+[terrace] FFO@0.2: 51 pairs AUC@5 0.975
+[terrace] FFO@0.3: 76 pairs AUC@5 0.976
+[terrace] FFO@0.5: 126 pairs AUC@5 0.977
+[terrace] IGPS round 0: 22 pairs AUC@5 0.953 reg 23/23
+[terrace] IGPS round 1: 25 pairs AUC@5 0.968 reg 23/23
+[terrace] IGPS round 2: 37 pairs AUC@5 0.972 reg 23/23
+[terrace] IGPS round 3: 38 pairs AUC@5 0.972 reg 23/23
+[terrace] IGPS round 4: 50 pairs AUC@5 0.974 reg 23/23
+[terrace] IGPS round 5: 51 pairs AUC@5 0.974 reg 23/23
+[terrace] IGPS round 6: 64 pairs AUC@5 0.976 reg 23/23
+[terrace] IGPS round 7: 76 pairs AUC@5 0.977 reg 23/23
+[terrace] IGPS round 8: 95 pairs AUC@5 0.979 reg 23/23
+[terrace] IGPS round 9: 119 pairs AUC@5 0.977 reg 23/23
+[terrace] IGPS round 10: 126 pairs AUC@5 0.978 reg 23/23
+[terrace] ORACLE round 0: 22 pairs AUC@5 0.953 reg 23/23
+[terrace] ORACLE round 1: 25 pairs AUC@5 0.970 reg 23/23
+[terrace] ORACLE round 2: 37 pairs AUC@5 0.974 reg 23/23
+[terrace] ORACLE round 3: 38 pairs AUC@5 0.975 reg 23/23
+[terrace] ORACLE round 4: 50 pairs AUC@5 0.977 reg 23/23
+[terrace] ORACLE round 5: 51 pairs AUC@5 0.977 reg 23/23
+[terrace] ORACLE round 6: 64 pairs AUC@5 0.977 reg 23/23
+[terrace] ORACLE round 7: 76 pairs AUC@5 0.977 reg 23/23
+[terrace] ORACLE round 8: 95 pairs AUC@5 0.977 reg 23/23
+[terrace] ORACLE round 9: 119 pairs AUC@5 0.977 reg 23/23
+[terrace] ORACLE round 10: 126 pairs AUC@5 0.976 reg 23/23
+[kicker] FFO@0.05: 30 pairs AUC@5 0.500
+[kicker] FFO@0.1: 46 pairs AUC@5 0.704
+[kicker] FFO@0.15: 70 pairs AUC@5 0.832
+[kicker] FFO@0.2: 93 pairs AUC@5 0.915
+[kicker] FFO@0.3: 140 pairs AUC@5 0.928
+[kicker] FFO@0.5: 232 pairs AUC@5 0.971
+[kicker] IGPS round 0: 30 pairs AUC@5 0.558 reg 30/31
+/home/fsyang/pilots/igps/scripts/igps/igps.py:313: RuntimeWarning: divide by zero encountered in divide
+  Sr = (V[:, keep] / w[keep]) @ V[:, keep].T
+/home/fsyang/pilots/igps/scripts/igps/igps.py:313: RuntimeWarning: invalid value encountered in divide
+  Sr = (V[:, keep] / w[keep]) @ V[:, keep].T
+/home/fsyang/pilots/igps/scripts/igps/igps.py:313: RuntimeWarning: invalid value encountered in matmul
+  Sr = (V[:, keep] / w[keep]) @ V[:, keep].T
+Traceback (most recent call last):
+  File "/home/fsyang/pilots/igps/scripts/igps/igps.py", line 634, in <module>
+    main()
+  File "/home/fsyang/pilots/igps/scripts/igps/igps.py", line 629, in main
+    closed_loop(scene, s, ov, work, res, log)
+  File "/home/fsyang/pilots/igps/scripts/igps/igps.py", line 565, in closed_loop
+    st = State(scene, work / f"{kind}_r{rnd}", sel)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/fsyang/pilots/igps/scripts/igps/igps.py", line 316, in __init__
+    sig_ba = np.array([math.sqrt(max(np.linalg.eigvalsh(Sig[6 * k:6 * k + 3, 6 * k:6 * k + 3]).max(), 0))
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/fsyang/venvs/cv/lib/python3.12/site-packages/numpy/linalg/_linalg.py", line 1359, in eigvalsh
+    w = gufunc(a, signature=signature)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/fsyang/venvs/cv/lib/python3.12/site-packages/numpy/linalg/_linalg.py", line 150, in _raise_linalgerror_eigenvalues_nonconvergence
+    raise LinAlgError("Eigenvalues did not converge")
+numpy.linalg.LinAlgError: Eigenvalues did not converge

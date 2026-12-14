@@ -10,7 +10,8 @@
    "0.3": 140,
    "0.5": 232
   },
-  "match_seconds_per_pair": 0.011110058066657975
+  "match_seconds_per_pair": 0.011110058066657975,
+  "ff_overlap_seconds": 0.13974111399875255
  },
  "EXH@1.0": {
   "auc1": 0.8783688136111669,
@@ -94,6 +95,78 @@
   "num_pairs": 232,
   "num_pairs_with_matches": 226,
   "mapper_seconds": 5.495819996998762,
+  "returncode": 0
+ },
+ "FFO@0.05": {
+  "auc1": 0.17103393510978637,
+  "auc3": 0.3844377316975435,
+  "auc5": 0.5003592526831427,
+  "auc10": 0.6491787627679209,
+  "num_registered": 29,
+  "num_images": 31,
+  "num_pairs": 30,
+  "num_pairs_with_matches": 30,
+  "mapper_seconds": 3.186493105000409,
+  "returncode": 0
+ },
+ "FFO@0.1": {
+  "auc1": 0.31238288114520296,
+  "auc3": 0.57801059759472,
+  "auc5": 0.7041305574683022,
+  "auc10": 0.8323744252362635,
+  "num_registered": 31,
+  "num_images": 31,
+  "num_pairs": 46,
+  "num_pairs_with_matches": 46,
+  "mapper_seconds": 2.9868529189989204,
+  "returncode": 0
+ },
+ "FFO@0.15": {
+  "auc1": 0.6076607596552699,
+  "auc3": 0.7670786969795981,
+  "auc5": 0.8317491042117569,
+  "auc10": 0.9060798065700386,
+  "num_registered": 31,
+  "num_images": 31,
+  "num_pairs": 70,
+  "num_pairs_with_matches": 70,
+  "mapper_seconds": 3.779679066999961,
+  "returncode": 0
+ },
+ "FFO@0.2": {
+  "auc1": 0.7585444621130062,
+  "auc3": 0.8803840937677264,
+  "auc5": 0.9151920453487191,
+  "auc10": 0.9538480411821204,
+  "num_registered": 31,
+  "num_images": 31,
+  "num_pairs": 93,
+  "num_pairs_with_matches": 91,
+  "mapper_seconds": 4.3343038960010745,
+  "returncode": 0
+ },
+ "FFO@0.3": {
+  "auc1": 0.8172406461294105,
+  "auc3": 0.9009926557498846,
+  "auc5": 0.9282053543717378,
+  "auc10": 0.9603788103773573,
+  "num_registered": 31,
+  "num_images": 31,
+  "num_pairs": 140,
+  "num_pairs_with_matches": 138,
+  "mapper_seconds": 4.050603942003363,
+  "returncode": 0
+ },
+ "FFO@0.5": {
+  "auc1": 0.8614884431931538,
+  "auc3": 0.951473785302253,
+  "auc5": 0.9708842711813517,
+  "auc10": 0.9854421355906758,
+  "num_registered": 31,
+  "num_images": 31,
+  "num_pairs": 232,
+  "num_pairs_with_matches": 222,
+  "mapper_seconds": 6.914162511999166,
   "returncode": 0
  }
 }
