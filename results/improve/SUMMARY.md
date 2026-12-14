@@ -15,6 +15,8 @@ Sums over the 13 ETH3D high-res training scenes, 8 CPU threads (Xeon Gold 6254);
 | hybrid, fast + Cauchy | 0.955 | 0.975 | 453/454 | 85 | 459 | 206 | 126 | 882 | 8 CPU threads + V100 (π³) |
 | hybrid final: retrieval + π³ + Cauchy | 0.955 | 0.976 | 453/454 | 79 | 289 | 206 | 103 | 684 | 8 CPU threads + V100 (π³) |
 | ALIKED+LightGlue, upright only | 0.745 | 0.764 | 417/454 | 239 | 731 | – | 597 | 1586 | 8 CPU threads + V100 (features) |
+| ALIKED+LightGlue + test-time rotation | 0.900 | 0.920 | 454/454 | 350 | 1545 | – | 748 | 2663 | 8 CPU threads + V100 (features) |
+| ALIKED+LightGlue rot. + best mapper | 0.900 | 0.918 | 454/454 | 350 | 1545 | – | 885 | 2800 | 8 CPU threads + V100 (features) |
 | our mapper on COLMAP features | 0.946 | 0.964 | 449/454 | 0 | 0 | – | 472 | 481 | 8 CPU threads |
 | best mapper on COLMAP features | 0.951 | 0.966 | 449/454 | 0 | 0 | – | 541 | 550 | 8 CPU threads |
 | COLMAP 4 | 0.952 | 0.967 | 449/454 | 322 | 307 | – | 436 | 1065 | 8 CPU threads |
@@ -51,6 +53,10 @@ Sums over the 13 ETH3D high-res training scenes, 8 CPU threads (Xeon Gold 6254);
 |---|---|---|---|---|---|---|---|---|---|
 | OpenCV SIFT, our matcher (default) | 0.930 | 0.951 | 448/454 | 85 | 459 | – | 336 | 890 | 8 CPU threads |
 | OpenCV SIFT, lower contrast threshold | 0.935 | 0.953 | 448/454 | 83 | 697 | – | 341 | 1133 | 8 CPU threads |
+| OpenCV SIFT, COLMAP's angular ratio test | 0.919 | 0.943 | 447/454 | 101 | 472 | – | 361 | 945 | 8 CPU threads |
+| COLMAP's SIFT, our matcher | 0.936 | 0.953 | 448/454 | 1107 | 845 | – | 422 | 2385 | 8 CPU threads |
+| COLMAP's SIFT, angular ratio test | 0.936 | 0.954 | 448/454 | 1091 | 851 | – | 423 | 2376 | 8 CPU threads |
+| COLMAP's SIFT, angular ratio test, best mapper | 0.951 | 0.966 | 449/454 | 1091 | 851 | – | 499 | 2448 | 8 CPU threads |
 | COLMAP's keypoints and matches, our default mapper (time: mapper only) | 0.946 | 0.964 | 449/454 | 0 | 0 | – | 472 | 481 | 8 CPU threads |
 | COLMAP's keypoints and matches, best mapper (time: mapper only) | 0.951 | 0.966 | 449/454 | 0 | 0 | – | 541 | 550 | 8 CPU threads |
 | COLMAP end to end | 0.952 | 0.967 | 449/454 | 322 | 307 | – | 436 | 1065 | 8 CPU threads |

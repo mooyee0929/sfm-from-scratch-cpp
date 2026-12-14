@@ -176,7 +176,7 @@ def speed_accuracy_chart(points: list[tuple[str, str, str]], out: Path) -> None:
            (COLMAP, "COLMAP")]
     used = {c for _, _, c in points}
     ax.legend([plt.Line2D([], [], ls="", marker="o", ms=8, color=c) for c, _ in fam if c in used],
-              [lab for c, lab in fam if c in used], frameon=False, fontsize=8.5, loc="lower right")
+              [lab for c, lab in fam if c in used], frameon=False, fontsize=8.5, loc="lower right", bbox_to_anchor=(1.0, 0.1))
     ax.set_xlabel("end-to-end time, minutes summed over 13 scenes")
     ax.set_ylabel("mean pose AUC@5°")
     ax.set_title("Speed vs accuracy (up and to the left is better)", loc="left", fontsize=11, color=TEXT)
@@ -266,24 +266,32 @@ def colmap_spread(names: list[str]) -> str:
 
 def main() -> None:
     ASSETS.mkdir(exist_ok=True)
-    have = {p.stem for p in RES.glob("*.json")}
+    # Only configurations that ran on every scene (a run in progress writes partial files).
+    n_scenes = len(scenes())
+    have = {p.stem for p in RES.glob("*.json") if len(load(p.stem)) == n_scenes}
     pipelines = [(n, l) for n, l in [
         ("baseline", "before: OpenCV BFMatcher"), ("blas", "BLAS matcher"),
         ("coarse20", "+ retrieval (k=20)"), ("cauchy_lba10", "+ Cauchy, 10 local BA iterations"),
         ("best", "+ all helpful mapper options"),
         ("final", "final: retrieval + Cauchy + 10 local BA it."), ("hybrid_pi3", "hybrid: π³ init + global BA"),
         ("hybrid_best", "hybrid, fast + all options"), ("hybrid_cauchy", "hybrid, fast + Cauchy"),
-        ("hybrid_final", "hybrid final: retrieval + π³ + Cauchy"), ("aliked_lg", "ALIKED+LightGlue, upright only"),
+        ("hybrid_final", "hybrid final: retrieval + π³ + Cauchy"),
+        ("final_colmap_sift", "accurate: COLMAP's SIFT + retrieval + Cauchy"),
+        ("final_colmap_sift_best", "COLMAP's SIFT + retrieval + all options"),
+        ("hybrid_colmap_sift", "hybrid on COLMAP's SIFT + retrieval"),
+        ("aliked_lg", "ALIKED+LightGlue, upright only"),
         ("aliked_lg_rot", "ALIKED+LightGlue + test-time rotation"),
         ("aliked_lg_rot_best", "ALIKED+LightGlue rot. + best mapper"),
         ("colmap_feats", "our mapper on COLMAP features"),
         ("colmap_feats_best", "best mapper on COLMAP features"), ("colmap", "COLMAP 4")] if n in have]
-    stage_rows = [(n, l) for n, l in pipelines if n in ("baseline", "blas", "final", "colmap")]
+    stage_rows = [(n, l) for n, l in pipelines
+                  if n in ("baseline", "blas", "final", "final_colmap_sift", "colmap")]
     stage_chart(stage_rows, ASSETS / "improve_stages.png")
     pts = [(n, l, COLMAP if n == "colmap" else (SLOTS[2] if "hybrid" in n else
                                                SLOTS[3] if "aliked" in n else OURS))
            for n, l in pipelines
-           if n in ("baseline", "blas", "final", "hybrid_best", "hybrid_final", "aliked_lg_rot", "colmap")]
+           if n in ("baseline", "blas", "final", "final_colmap_sift", "hybrid_best", "hybrid_final",
+                    "hybrid_colmap_sift", "aliked_lg_rot", "colmap")]
     speed_accuracy_chart(pts, ASSETS / "improve_speed_accuracy.png")
     abl = [(n, l) for n, l in ABLATIONS if n in have]
     ablation_chart(abl, ASSETS / "improve_ablations.png")
