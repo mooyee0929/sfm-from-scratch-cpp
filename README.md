@@ -68,6 +68,164 @@ On `office` ours registers all 26 cameras. COLMAP's largest model has 20; the si
 
 All numbers, including the dense-Schur timings, are in [`results/RESULTS.md`](results/RESULTS.md). It is generated from [`results/bal.json`](results/bal.json) and [`results/eth3d.json`](results/eth3d.json).
 
+## Improvements: measured on 13 ETH3D scenes
+
+This section changes the pipeline one step at a time and measures every change against the pipeline as it was merged. The evaluation covers all 13 ETH3D high-res training scenes (454 images): the 6 scenes above plus electro, facade, kicker, playground, relief_2, terrains and delivery_area.
+
+Every number is end-to-end wall time summed over the 13 scenes, on 8 threads of a Xeon Gold 6254. Our runs use fixed seeds and are deterministic. GPU stages ran on one V100 (16 GB), and their time is shown separately and also included in the total. The full tables are in [`results/improve/SUMMARY.md`](results/improve/SUMMARY.md) and the raw runs in `results/improve/*.json`. COLMAP is the same pycolmap 4.2.1 setup as above: same images, fixed intrinsics, 1600 px, exhaustive matching.
+
+**COLMAP is not deterministic, and one scene dominates the spread.** Across three identical runs, COLMAP's mean AUC@5 ranges from 0.941 to 0.952. Almost all of that comes from **meadow**: run 1 registers all 15 of its images (AUC@5 0.943), runs 2 and 3 register 14 (0.81). One image more or less on a 15-image scene moves the 13-scene mean by 0.01–0.02, as much as most changes below. Without meadow, COLMAP's three runs agree within 0.001 (0.952–0.953).
+
+The tables therefore give the 13-scene mean and also the mean over the other 12 scenes. COLMAP is shown as the mean of its 3 runs with the range, and the per-scene table uses its best run.
+
+### Summary
+
+| pipeline | mean AUC@5° | without meadow | registered | total time | of which GPU |
+|---|---:|---:|---:|---:|---:|
+| before: merged pipeline (OpenCV BFMatcher) | 0.930 | 0.945 | 448/454 | 93.8 min | – |
+| + BLAS matcher (same matches) | 0.930 | 0.945 | 448/454 | 14.8 min | – |
+| **fast**: + retrieval (k=20) + Cauchy loss + 10 local-BA iterations | 0.938 | 0.948 | 448/454 | **11.9 min** | – |
+| **accurate**: as fast, with COLMAP's SIFT | 0.942 | **0.952** | 448/454 | 17.3 min | – |
+| **hybrid**: π³ poses + our global BA, all mapper options | **0.958** | **0.961** | **453/454** | 14.9 min | 3.4 min (π³) |
+| hybrid with retrieval and Cauchy loss | 0.955 | 0.959 | 453/454 | **11.4 min** | 3.4 min (π³) |
+| COLMAP 4, mean of 3 runs (range) | 0.945 (0.941–0.952) | 0.952 (0.952–0.953) | 449/454 | 17.7 min | – |
+
+- **Speed and accuracy.** The fast pipeline is 7.9× faster than the merged one and 1.5× faster than COLMAP. The accurate pipeline equals COLMAP's accuracy outside meadow, in the same time.
+- **The hybrid is the most accurate on every measure.** On meadow, all incremental pipelines, COLMAP's included, register 14 or 15 of 15 images depending on the run.
+
+<p align="center"><img src="assets/improve_speed_accuracy.png" alt="End-to-end time vs mean AUC@5 over 13 ETH3D scenes: the merged pipeline at 94 minutes, the BLAS matcher and fast pipeline at 12 to 15 minutes, the accurate pipeline next to COLMAP at 17 to 18 minutes, the hybrids above COLMAP's range at 15 to 17 minutes, ALIKED+LightGlue at 43 minutes, log time axis" width="760"></p>
+
+### 1. Speed: where the time went, and what changed
+
+<p align="center"><img src="assets/improve_stages.png" alt="Stacked time per stage summed over 13 scenes: matching took 5176 of 5629 seconds before, 459 seconds with the BLAS matcher and 289 seconds with retrieval; COLMAP spends 322 seconds extracting, 307 matching and 436 in the mapper" width="900"></p>
+
+Profiling per stage showed that the C++ mapper was not the bottleneck. **Matching took 92% of the time** (5176 of 5629 s), because OpenCV's brute-force matcher was called once per image pair.
+
+- **BLAS matcher.** RootSIFT descriptors have unit norm, so nearest neighbours come from one matrix product per block of descriptors. The ratio test and the mutual check then use the top-2 of each row and column. Its matches are identical to BFMatcher's, which a test checks. Matching drops from 5176 s to 459 s (11×), and the whole pipeline from 93.8 to 14.8 min (6.3×) with exactly the same AUC.
+- **Retrieval-based pair selection.** All pairs are first matched on the 1024 strongest keypoints, then each image keeps its 20 best partners. That cuts the fully matched pairs from 9222 to 5221, and matching time by a further 37%, at an AUC cost of 0.0008. With 10 partners it saves more but costs 0.007 AUC, so k=20 is the setting used.
+- **BA scheduling.** 10 instead of 25 local-BA iterations cuts mapper time by 13% at the same AUC. A global BA every +30% of new images instead of every +15% saves 18% but loses 0.001 AUC, so it is not used.
+
+The fast pipeline is 1.5× faster end to end than COLMAP (11.9 vs 17.7 min). COLMAP's own mapper is now the slowest single stage in the comparison (436 s vs our 339 s).
+
+### 2. Accuracy: one mapper change at a time
+
+<p align="center"><img src="assets/improve_ablations.png" alt="Change in mean AUC@5 and mapper time for each mapper option alone: Cauchy loss +0.88 points at +37% time, minimum triangulation angle 1 degree +0.33, MSAC with LO-RANSAC +0.17 at -12% time, minimum angle 3 degrees -3.9 points" width="900"></p>
+
+Each option is run alone on the same features (BLAS matcher), against the default mapper at 0.930:
+
+- **Robust loss** matters most. A Cauchy loss with a 2 px scale gains +0.0088, and Huber with 1 px gains +0.0067. Both make BA slower (+37% and +67%). With no robust loss, BA is 63% faster but loses 0.004.
+- **Minimum triangulation angle** 1.0° instead of 1.5° gains +0.0033. 2° loses 0.003, and 3° loses 0.039 and registers 11 fewer images.
+- **MSAC scoring with LO-RANSAC** gains +0.0017 and is 12% faster, because better models end RANSAC earlier. **Track completion** gains +0.0014. **Track merging** has no effect here, and neither does a larger local-BA window.
+- **The gains do not add up.** All helpful options together reach 0.937, which is *below* Cauchy alone (0.939). The fast and accurate pipelines therefore use only Cauchy with 10 local-BA iterations: 0.939 at +8% mapper time instead of +37%.
+
+### 3. Where the remaining gap to COLMAP is: the front-end, not the mapper
+
+Our mapper was run on **COLMAP's own keypoints and matches**, read from its database by [`scripts/colmap_db_to_features.py`](scripts/colmap_db_to_features.py). The results:
+
+| features | mapper | mean AUC@5° |
+|---|---|---:|
+| our SIFT (OpenCV) + our matcher | default | 0.930 |
+| our SIFT (OpenCV) + our matcher | Cauchy + 10 local-BA iterations | 0.939 |
+| COLMAP's keypoints and matches | default | 0.946 |
+| COLMAP's keypoints and matches | all options | **0.951** |
+| COLMAP end to end (its best run) | COLMAP | 0.952 |
+
+**Given COLMAP's features, our mapper is as accurate as COLMAP**: 0.951 against 0.952 for COLMAP's best run, and above its 3-run mean of 0.945. Of the gap between our default pipeline and COLMAP's best run (0.021), about three quarters (0.016) comes from feature extraction and matching, and one quarter (0.005) from the mapper.
+
+Measured against the ground-truth geometry, COLMAP's front-end gives **57% more correct matches** (Sampson error < 1 px) on the same image pairs. Its correct matches are also **10–25% more precisely located** on every scene (median 0.12 vs 0.13 px over scenes; 0.07 vs 0.08 px on courtyard). The cause is not a setting: DSP, affine shape and upright SIFT are all off in COLMAP's defaults, and the image size, feature cap and peak threshold are the same as ours. What remains is the SIFT implementation (COLMAP's VLFeat-derived SIFT vs OpenCV's) and the matching rule (COLMAP applies the ratio test to descriptor angles and caps the angle at 0.7 rad):
+
+| SIFT | matcher | mapper | mean AUC@5° | extraction time |
+|---|---|---|---:|---:|
+| OpenCV | ours (ratio test on distances) | default | 0.930 | 85 s |
+| OpenCV, lower contrast threshold | ours | default | 0.935 | 83 s |
+| OpenCV | COLMAP's rule (ratio test on angles, 0.7 rad cap) | default | 0.919 | 101 s |
+| COLMAP's (pycolmap) | ours | default | 0.936 | 1107 s* |
+| COLMAP's (pycolmap) | COLMAP's rule | default | 0.936 | 1091 s* |
+| COLMAP's (pycolmap) | COLMAP's rule | all options | **0.951** | 1091 s* |
+
+\* At first pycolmap's SIFT ran one image at a time, because it holds Python's GIL. It now runs in worker processes (`--extractor pycolmap`); see the accurate end-to-end run below.
+
+- **The SIFT implementation is the cause.** Our matcher and mapper with COLMAP's SIFT reach 0.951, as accurate as COLMAP's best run.
+- **The matching rule is not.** COLMAP's angular ratio test changes nothing with its own SIFT. With OpenCV's SIFT it lets in more false matches and loses 0.011.
+- **Lowering OpenCV's contrast threshold** adds 14% more matches but no precision, and only +0.005.
+
+**Accurate end to end.** COLMAP's SIFT now runs in worker processes, which cuts its extraction from 1107 s to 186 s. Combined with retrieval (k=20) and Cauchy loss with 10 local-BA iterations, this gives:
+- **Accuracy:** 0.9524 without meadow, against 0.9519–0.9529 over COLMAP's three runs.
+- **Time:** 17.3 min against COLMAP's 17.7 min.
+- **Meadow:** it registers 14 of 15 images (AUC@5 0.811), like COLMAP's runs 2 and 3, so its 13-scene mean is 0.942.
+
+On the 12 other scenes, every pipeline with COLMAP's SIFT agrees within 0.003, whatever the mapper options. All 13-scene differences between them come from whether meadow's 15th image registers. That is why "all options" scores 0.951 with exhaustive pairs (meadow 15/15) and 0.930 with retrieval (meadow 14/15, AUC@5 0.66).
+
+Adding π³ poses to the accurate front-end (hybrid) gives 0.962 without meadow and registers all 454 images, the best of any pipeline here.
+
+### 4. Learned features: ALIKED + LightGlue
+
+ALIKED keypoints with LightGlue matching ([`python/sfm_py/learned.py`](python/sfm_py/learned.py)) write the same feature file as the SIFT front-end, so the C++ mapper runs unchanged. The setup:
+- 8000 keypoints per image at the same 1600 px;
+- LightGlue's default match threshold;
+- exhaustive pairs;
+- one V100.
+
+| front-end | mean AUC@5° | registered | extraction + matching (GPU) | total time |
+|---|---:|---:|---:|---:|
+| SIFT (OpenCV) + our matcher | 0.930 | 448/454 | – (CPU, 544 s) | 14.8 min |
+| ALIKED + LightGlue, upright images only | 0.745 | 417/454 | 970 s | 26.4 min |
+| ALIKED + LightGlue, test-time rotation | 0.893 | **454/454** | 1888 s | 43.0 min |
+
+**The first result (0.745) was a property of the model, not a setup bug.** Against the ground-truth geometry, 97% of its matches are within 4 px, so coordinates and intrinsics are right. The failures come from rotation.
+- ETH3D has images shot with the camera turned 90–180°, and ALIKED and LightGlue are not rotation invariant. On `relief`, 13 images are sideways or upside down. Between them and the upright images ALIKED+LightGlue find 59 correct matches in total, against 51,000 for SIFT.
+- The mapper then joins the two groups with a wrong rotation: AUC@5 0.17 on relief and 0.02 on playground.
+
+**Test-time rotation** (`--rotations`) fixes this:
+- Every image is also described at 90°, 180° and 270°. A pair with few upright matches is matched again against the other image's rotated versions.
+- The rotated result must clearly win.
+- Each image then gets one roll from the strongest pairs, and pairs that contradict it are dropped.
+
+With rotation, relief goes from 0.17 to 0.98 and playground from 0.02 to 0.96, and every image of every scene is registered. The 13-scene mean rises to 0.893, still below SIFT's 0.930.
+
+**Repetitive structure still defeats the learned pipeline.** On facade (8 images) and courtyard (3 images), some cameras end up 90° off. Their links to the rest are upright matches on the repeated grid of windows: a median of 117 per pair, of which only 16% are correct under the ground truth. LightGlue returns these plausible false matches in numbers that pass geometric verification, the rotation trigger and the roll check alike. Fixing this would take a rotation-invariant matcher, or trying all four rotations on every pair, which would roughly quadruple the GPU matching time.
+
+**Where ALIKED is still behind SIFT, and why.** Its keypoints are 2.5–3× less precisely located: the median epipolar error of correct matches is 0.27–0.30 px, against 0.10 px for SIFT. Its reprojection error after BA is twice SIFT's. That costs accuracy on the scenes where poses must be precise, most of all meadow (0.50 vs 0.76 for SIFT) and office. It wins on electro and kicker, where SIFT's incremental reconstruction misses images. With rotation it is also 2.9× slower end to end on a V100 than SIFT on 8 CPU threads (43.0 vs 14.8 min), because LightGlue runs once per pair and again for each rotation tried. Licences: ALIKED weights BSD-3-Clause; LightGlue and its ALIKED weights Apache-2.0.
+
+### 5. Hybrid: feed-forward poses, refined by our bundle adjustment
+
+π³ ([Wang et al. 2025](https://github.com/yyfz/Pi3); code and weights BSD-2-Clause) predicts camera poses for all images of a scene in one forward pass. It runs in fp16 on the V100 at 518 px width. Summed over the 13 scenes, that is 63 s of inference, 102 s of image loading and 41 s of model loading once, with at most 8.1 GB of GPU memory. VGGT-1B was not used, because its weights come under a custom non-commercial licence. π³'s poses alone are not accurate (AUC@5 0.71 on courtyard).
+
+Our refinement ([`refine_from_poses`](src/incremental_sfm.cpp)) proceeds in four steps:
+1. It takes the π³ poses and triangulates every track.
+2. It runs global BA while the outlier threshold shrinks from 16× to 1× over 3 rounds of 15 iterations.
+3. It drops images with too little support and registers them again by PnP.
+4. It runs the usual final refinement.
+
+The hybrid gets the best mean AUC@5 of every pipeline here (0.958, 453 of 454 images). Its mapper takes 134 s, against 339 s for our incremental mapper and 436 s for COLMAP's. Its accuracy differs by scene. Per scene, AUC@5 with registered/total images:
+
+| scene | ours, fast | hybrid | COLMAP (best run) |
+|---|---|---|---|
+| courtyard | 0.974 (38/38) | 0.973 (38/38) | **0.983** (38/38) |
+| delivery_area | 0.980 (44/44) | 0.979 (44/44) | **0.984** (44/44) |
+| electro | 0.803 (41/45) | **0.922** (44/45) | 0.813 (41/45) |
+| facade | 0.975 (76/76) | 0.964 (76/76) | **0.981** (76/76) |
+| kicker | 0.919 (30/31) | **0.975** (31/31) | 0.920 (30/31) |
+| meadow | 0.816 (14/15) | 0.920 (15/15) | **0.943** (15/15) |
+| office | 0.861 (26/26) | **0.867** (26/26) | 0.853 (26/26) |
+| pipes | 0.968 (14/14) | 0.965 (14/14) | **0.973** (14/14) |
+| playground | 0.979 (38/38) | 0.979 (38/38) | **0.980** (38/38) |
+| relief | 0.987 (31/31) | 0.981 (31/31) | **0.987** (31/31) |
+| relief_2 | 0.986 (31/31) | 0.986 (31/31) | **0.988** (31/31) |
+| terrace | 0.977 (23/23) | 0.977 (23/23) | **0.986** (23/23) |
+| terrains | 0.973 (42/42) | 0.967 (42/42) | **0.981** (42/42) |
+
+- **Hard scenes: the hybrid wins.** It wins clearly on **electro** (0.922 vs 0.813) and **kicker** (0.975 vs 0.920), where incremental mapping, ours and COLMAP's, drifts or misses images. It also wins slightly on **office** (0.867 vs 0.853).
+- **Easy scenes: COLMAP is slightly better.** COLMAP's best run is ahead by 0.001–0.017 on courtyard, delivery_area, facade, pipes, playground, relief, relief_2, terrace and terrains. On **meadow**, COLMAP's best run (0.943) beats the hybrid (0.920), but its 3-run spread on that scene is large.
+
+### Licences of the models used
+
+- **π³:** BSD-2-Clause, code and weights.
+- **ALIKED weights:** BSD-3-Clause.
+- **LightGlue:** Apache-2.0, code and ALIKED-LightGlue weights.
+
+Neither repository is vendored. The scripts clone them into `third_party/`, which git ignores.
+
 ## How it works
 
 <p align="center"><img src="assets/pipeline.svg" alt="Pipeline: images and SIFT matching, two-view geometry, initial pair, then an incremental loop of image registration, triangulation and bundle adjustment, output as a COLMAP model" width="900"></p>
@@ -100,7 +258,13 @@ To regenerate the figures in this README, run `python scripts/make_readme_figure
 ## Limitations
 
 - **Accuracy:** on the scenes where both pipelines register every image, COLMAP is more accurate. Ours wins on average only because it registers more images on two hard scenes.
-- **Speed:** end to end, ours is 3–7× slower than COLMAP. Most of the time is the Python SIFT extraction and exhaustive matching: 720 of 763 s on courtyard. The C++ mapper itself takes 42 s.
+- **Speed:** with the merged OpenCV matcher, ours was 3–7× slower than COLMAP; the BLAS matcher and retrieval of the Improvements section make it 1.5× faster than COLMAP over 13 scenes.
+- **Improvements study:**
+  - The mapper options were chosen on the same 13 scenes they are evaluated on; there is no held-out set.
+  - With OpenCV's SIFT, our incremental pipeline (0.938) is still below COLMAP's 3-run mean (0.945). It matches COLMAP only with COLMAP's own SIFT.
+  - The hybrid needs a GPU and is slightly less accurate than COLMAP on easy scenes.
+  - Our runs are deterministic and were run once; COLMAP was run three times.
+  - All timings come from one node type, and the totals add GPU time to CPU time.
 - **Scope:** no loop closure, no dense MVS and no feature extractor of our own (by design).
 - **Uncalibrated mode:** it is much weaker than the calibrated one on meadow, office and pipes.
 - **Docker:** the Dockerfile has not been built yet, because the development cluster has no Docker.

@@ -55,6 +55,7 @@ struct Reconstruction {
   int num_registered() const;
   double mean_reprojection_error() const;
   double mean_track_length() const;
+  size_t num_observations() const;
   // Recompute Point3D::error from the current poses.
   void update_point_errors();
 };

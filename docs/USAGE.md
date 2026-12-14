@@ -40,6 +40,30 @@ build/sfm map out/pipes/features.bin -o out/pipes_again
 python scripts/render_gif.py out/pipes -o pipes.gif
 ```
 
+Options added by the improvement study (all off by default, so the default
+pipeline is unchanged):
+
+```bash
+# Mapper options by name, any number of times (see set_option in apps/sfm_cli.cpp):
+build/sfm map out/pipes/features.bin -o out/pipes_cauchy \
+    --opt ba_cauchy=1 --opt local_ba_iterations=10
+#   ransac_msac, ransac_lo        MSAC scoring / LO-RANSAC in all two-view RANSAC
+#   ba_cauchy                     Cauchy instead of Huber loss (scale = ba_huber_px)
+#   complete_tracks, merge_tracks track completion / merging after each BA
+#   tri_min_angle_deg, local_ba_images, local_ba_iterations, global_ba_growth, ...
+#   final_refinements, final_change_ratio, hybrid_rounds, hybrid_round_iterations
+# Front-end flags are passed through to python -m sfm_py.frontend:
+build/sfm reconstruct data/eth3d/pipes/images -o out/pipes_retrieval \
+    --calibration data/eth3d/pipes/dslr_calibration_undistorted \
+    --frontend-arg --pair-selection --frontend-arg coarse --frontend-arg --coarse-k --frontend-arg 20
+#   --matcher blas|bf   blocked-sgemm matcher (default; same matches as OpenCV BFMatcher)
+#   --pair-selection exhaustive|coarse, --coarse-k K, --coarse-features N
+#   --contrast-threshold T   SIFT contrast threshold (OpenCV default 0.04)
+# Hybrid: start from feed-forward poses (a COLMAP text model, e.g. from π³) and refine:
+python scripts/feedforward_poses.py --data data/eth3d --work work --scenes pipes   # GPU
+build/sfm map out/pipes/features.bin -o out/pipes_hybrid --init-poses work/pipes/pi3_poses
+```
+
 The model directory can be used directly as the `sparse/0` folder of a 3DGS
 trainer such as gsplat or nerfstudio (COLMAP text format, `SIMPLE_PINHOLE`,
 or `RADIAL` with `--refine-intrinsics`). With `--calibration` the
@@ -75,6 +99,20 @@ make bench            # results/bal.json, results/eth3d.json -> results/RESULTS.
 
 or on the cluster `sbatch slurm/bench_bal.sbatch` and `sbatch slurm/eval_eth3d.sbatch`,
 then `make results`.
+
+The improvement study (README, "Improvements") runs over all 13 ETH3D high-res
+training scenes:
+
+```bash
+python scripts/bench_improve.py --list                     # every configuration
+sbatch slurm/feedforward_poses.sbatch                      # π³ poses (GPU)
+sbatch slurm/learned_features.sbatch                       # ALIKED + LightGlue (GPU)
+sbatch slurm/bench_improve.sbatch --config blas colmap best hybrid_best ...   # CPU
+python scripts/make_improve_figures.py                     # assets/improve_*.png, results/improve/SUMMARY.md
+```
+
+The attribution configurations `colmap_feats*` need
+`scripts/colmap_db_to_features.py` run on COLMAP's database first.
 
 ## Layout
 

@@ -7,7 +7,8 @@
 // constant (used to fix the gauge).
 //
 // Cost (Ceres convention): 0.5 * sum_i rho(|r_i|^2), with rho = identity or
-// Huber: rho(s) = s for s <= d^2, 2 d sqrt(s) - d^2 otherwise.
+// Huber: rho(s) = s for s <= d^2, 2 d sqrt(s) - d^2 otherwise, or Cauchy:
+// rho(s) = d^2 log(1 + s / d^2).
 #pragma once
 
 #include <array>
@@ -51,6 +52,7 @@ struct BAOptions {
   double initial_lambda = 1e-4;
   double min_relative_decrease = 1e-3;
   double huber_delta = -1.0;          // pixels; <= 0: plain least squares
+  bool cauchy = false;                // with huber_delta > 0: Cauchy loss of that scale instead
   LinearSolver linear_solver = LinearSolver::kAuto;
   int num_threads = 1;                // OpenMP threads if compiled with OpenMP
   bool verbose = false;
@@ -86,7 +88,8 @@ struct BASummary {
 BASummary bundle_adjust(BAProblem* problem, const BAOptions& options);
 
 // 0.5 * sum rho(|r|^2) at the current parameters.
-double ba_cost(const BAProblem& problem, double huber_delta = -1.0);
+// cauchy: rho(s) = d^2 log(1 + s / d^2) instead of Huber.
+double ba_cost(const BAProblem& problem, double huber_delta = -1.0, bool cauchy = false);
 
 // Maximum absolute and relative difference between the analytic Jacobians and
 // central finite differences, over the first `max_observations` observations.

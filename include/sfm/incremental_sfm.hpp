@@ -4,6 +4,7 @@
 #pragma once
 
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -46,6 +47,27 @@ struct IncrementalOptions {
   int focal_search_pairs = 8;
   // Default focal (pixels) relative to max(width, height) when unknown.
   double default_focal_factor = 1.2;
+  // --- Accuracy options (all off by default = the original pipeline) ---
+  bool ransac_msac = false;             // MSAC scoring in two-view RANSAC
+  bool ransac_lo = false;               // LO-RANSAC in two-view RANSAC
+  bool ba_cauchy = false;               // Cauchy instead of Huber loss (scale ba_huber_px)
+  // Track completion: add observations of a 3D point in registered images
+  // where a verified match of one of its keypoints reprojects within
+  // max_reproj_error_px. Track merging: merge two 3D points linked by a
+  // verified match if the merged point reprojects within that threshold in
+  // every observation. Both run after local BA and after global BA.
+  bool complete_tracks = false;
+  bool merge_tracks = false;
+  // Final refinement: up to this many rounds of global BA + filtering (+
+  // completion/merging), stopping early once the number of observations
+  // changes by less than final_change_ratio (0: never stop early).
+  int final_refinements = 2;
+  double final_change_ratio = 0.0;
+  // refine_from_poses: number of global BA rounds while the outlier threshold
+  // shrinks geometrically from 16x to 1x max_reproj_error_px, and the BA
+  // iterations of every round but the last (which uses global_ba_iterations).
+  int hybrid_rounds = 5;
+  int hybrid_round_iterations = 50;
   int num_threads = 4;
   bool verbose = true;
   uint64_t seed = 0;
@@ -69,8 +91,18 @@ struct IncrementalStats {
   double mean_track_length = 0.0;
   int num_local_ba = 0;
   int num_global_ba = 0;
+  int num_completed_obs = 0;            // observations added by track completion
+  int num_merged_points = 0;
   double focal_search_factor = 0.0;      // 0: no search was needed
+  double seconds_focal_search = 0.0;
   double seconds_verify = 0.0;
+  double seconds_tracks = 0.0;
+  double seconds_init = 0.0;            // initial pair search, excluding its global BA
+  double seconds_register = 0.0;        // PnP RANSAC + pose refinement
+  double seconds_triangulate = 0.0;     // incl. re-triangulation after global BA
+  double seconds_local_ba = 0.0;        // solver only
+  double seconds_global_ba = 0.0;       // solver only
+  double seconds_filter = 0.0;
   double seconds_total = 0.0;
 };
 
@@ -78,6 +110,15 @@ struct IncrementalStats {
 // database index + 1; camera ids follow FeatureImage::camera_group + 1.
 Reconstruction incremental_sfm(const FeatureDatabase& db, const IncrementalOptions& opts,
                                IncrementalStats* stats = nullptr);
+
+// Global variant from given poses (image name -> world-to-camera pose, any
+// scale), e.g. from a feed-forward model: triangulate every track and run
+// global BA with an outlier threshold that shrinks from 16x to 1x
+// max_reproj_error_px; images left with too little support, and images
+// without a pose, go through PnP registration as in incremental_sfm.
+Reconstruction refine_from_poses(const FeatureDatabase& db,
+                                 const std::map<std::string, SE3>& init_poses,
+                                 const IncrementalOptions& opts, IncrementalStats* stats = nullptr);
 
 // Individual stages, exposed for testing.
 std::vector<VerifiedPair> verify_pairs(const FeatureDatabase& db,

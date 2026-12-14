@@ -76,8 +76,8 @@ Mat3 enforce_essential(const Mat3& E) {
 }
 
 // Generic RANSAC loop. `fit` maps sample indices to candidate models (a
-// minimal solver may return several), `error` returns the squared error of
-// one correspondence.
+// minimal solver may return several; a larger sample gives a least-squares
+// fit), `error` returns the squared error of one correspondence.
 template <typename Fit, typename Error>
 std::optional<Mat3> ransac(size_t n, int sample_size, const RansacOptions& opts, Fit fit,
                            Error error, RansacReport* report) {
@@ -87,8 +87,71 @@ std::optional<Mat3> ransac(size_t n, int sample_size, const RansacOptions& opts,
   std::iota(idx.begin(), idx.end(), 0);
   const double thr2 = opts.threshold * opts.threshold;
 
+  // Score: higher is better. Inlier count, or minus the MSAC cost.
+  struct Score {
+    double value = -std::numeric_limits<double>::infinity();
+    int inliers = -1;
+  };
+  auto score_of = [&](const Mat3& model, double t2) {
+    Score sc;
+    double cost = 0.0;
+    int count = 0;
+    for (size_t i = 0; i < n; ++i) {
+      const double e = error(model, i);
+      if (e < t2) {
+        ++count;
+        cost += e;
+      } else {
+        cost += t2;
+      }
+    }
+    sc.inliers = count;
+    sc.value = opts.msac ? -cost : static_cast<double>(count);
+    return sc;
+  };
+  auto inliers_of = [&](const Mat3& model, double t2) {
+    std::vector<int> in;
+    for (size_t i = 0; i < n; ++i)
+      if (error(model, i) < t2) in.push_back(static_cast<int>(i));
+    return in;
+  };
+
   std::optional<Mat3> best;
-  int best_inliers = -1;
+  Score best_score;
+  auto consider = [&](const Mat3& model) {
+    const Score sc = score_of(model, thr2);
+    if (sc.value > best_score.value) {
+      best_score = sc;
+      best = model;
+      return true;
+    }
+    return false;
+  };
+
+  // LO step around the current best model.
+  const int lo_size = std::max(opts.lo_sample_size, sample_size + 1);
+  auto local_optimization = [&]() {
+    std::vector<int> in = inliers_of(*best, thr2);
+    if (static_cast<int>(in.size()) <= lo_size) return;
+    for (int s = 0; s < opts.lo_samples; ++s) {
+      std::vector<int> sub(lo_size);
+      for (int k = 0; k < lo_size; ++k) {
+        std::uniform_int_distribution<size_t> dist(k, in.size() - 1);
+        std::swap(in[k], in[dist(rng)]);
+        sub[k] = in[k];
+      }
+      for (const Mat3& m : fit(sub)) consider(m);
+    }
+    // Iterative least squares on the inliers of a threshold that shrinks to the final one.
+    for (const double mult : {3.0, 2.0, 1.5, 1.0}) {
+      const std::vector<int> wide = inliers_of(*best, mult * mult * thr2);
+      if (static_cast<int>(wide.size()) <= sample_size) break;
+      const std::vector<Mat3> refits = fit(wide);
+      if (refits.empty()) break;
+      consider(refits.front());
+    }
+  };
+
   int required = opts.max_iterations;
   int iter = 0;
   std::vector<int> sample(sample_size);
@@ -99,36 +162,30 @@ std::optional<Mat3> ransac(size_t n, int sample_size, const RansacOptions& opts,
       std::swap(idx[k], idx[dist(rng)]);
       sample[k] = idx[k];
     }
-    for (const Mat3& model : fit(sample)) {
-      int count = 0;
-      for (size_t i = 0; i < n; ++i) count += error(model, i) < thr2;
-      if (count > best_inliers) {
-        best_inliers = count;
-        best = model;
-        required = std::max(opts.min_iterations,
-                            ransac_required_iterations(static_cast<double>(count) / n,
-                                                       sample_size, opts.confidence));
-      }
+    bool improved = false;
+    for (const Mat3& model : fit(sample)) improved |= consider(model);
+    if (improved) {
+      if (opts.lo) local_optimization();
+      required = std::max(opts.min_iterations,
+                          ransac_required_iterations(static_cast<double>(best_score.inliers) / n,
+                                                     sample_size, opts.confidence));
     }
   }
   if (!best) return std::nullopt;
 
   // Local optimization: refit on all inliers and repeat while the inlier
-  // set grows (a simplified LO-RANSAC step).
+  // set grows (a simplified LO-RANSAC step, also run after full LO).
   for (int round = 0; round < 10; ++round) {
-    std::vector<int> inliers;
-    for (size_t i = 0; i < n; ++i)
-      if (error(*best, i) < thr2) inliers.push_back(static_cast<int>(i));
+    std::vector<int> inliers = inliers_of(*best, thr2);
     if (inliers.size() < static_cast<size_t>(sample_size)) break;
     const std::vector<Mat3> refits = fit(inliers);
     if (refits.empty()) break;
     const Mat3& refit = refits.front();
-    int count = 0;
-    for (size_t i = 0; i < n; ++i) count += error(refit, i) < thr2;
-    if (count < best_inliers) break;
-    const bool grew = count > best_inliers;
+    const Score sc = score_of(refit, thr2);
+    if (sc.inliers < best_score.inliers) break;
+    const bool grew = sc.inliers > best_score.inliers;
     best = refit;
-    best_inliers = count;
+    best_score = sc;
     if (!grew) break;
   }
   if (report) {

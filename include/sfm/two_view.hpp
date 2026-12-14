@@ -16,6 +16,14 @@ struct RansacOptions {
   int min_iterations = 50;
   int max_iterations = 10000;
   uint64_t seed = 42;
+  // MSAC: rank models by sum(min(e^2, t^2)) instead of the inlier count.
+  bool msac = false;
+  // LO-RANSAC (Chum et al. 2003): whenever a new best model appears, fit
+  // non-minimal samples drawn from its inliers and run iterative least squares
+  // with a shrinking threshold; keep whatever scores better.
+  bool lo = false;
+  int lo_samples = 10;          // inner non-minimal samples per new best model
+  int lo_sample_size = 14;      // points per inner sample (capped by the inlier count)
 };
 
 struct RansacReport {

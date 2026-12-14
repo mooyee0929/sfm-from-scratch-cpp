@@ -1,0 +1,261 @@
+{
+  "scenes": {
+    "courtyard": {
+      "run": {
+        "extract_seconds": 31.76573974100029,
+        "match_seconds": 27.832809090999945,
+        "mapper_seconds": 45.88436576999993,
+        "wall_seconds": 105.48291460200016,
+        "num_models": 1
+      },
+      "eval": {
+        "num_gt_images": 38,
+        "num_registered": 38,
+        "num_points": 29020,
+        "auc5": 0.9842878592007619,
+        "auc10": 0.9921439296003808,
+        "median_pair_error_deg": 0.04470402043298744,
+        "median_center_error_m": 0.0035471570225790974,
+        "mean_center_error_m": 0.004553073950656971
+      }
+    },
+    "delivery_area": {
+      "run": {
+        "extract_seconds": 23.64762578800037,
+        "match_seconds": 15.211976930000674,
+        "mapper_seconds": 30.731415994998315,
+        "wall_seconds": 69.59101871299936,
+        "num_models": 1
+      },
+      "eval": {
+        "num_gt_images": 44,
+        "num_registered": 44,
+        "num_points": 15505,
+        "auc5": 0.9839232195747696,
+        "auc10": 0.9919616097873847,
+        "median_pair_error_deg": 0.05942510240075341,
+        "median_center_error_m": 0.003970387996746928,
+        "mean_center_error_m": 0.00418830258920257
+      }
+    },
+    "electro": {
+      "run": {
+        "extract_seconds": 37.991983068999616,
+        "match_seconds": 13.094927244001155,
+        "mapper_seconds": 26.321604891998504,
+        "wall_seconds": 77.40851520499928,
+        "num_models": 1
+      },
+      "eval": {
+        "num_gt_images": 45,
+        "num_registered": 41,
+        "num_points": 11186,
+        "auc5": 0.8137892903025244,
+        "auc10": 0.8205310087876259,
+        "median_pair_error_deg": 0.0584370703028039,
+        "median_center_error_m": 0.0019692490320626335,
+        "mean_center_error_m": 0.002170889945658398
+      }
+    },
+    "facade": {
+      "run": {
+        "extract_seconds": 64.5955151549988,
+        "match_seconds": 146.630926576001,
+        "mapper_seconds": 178.3826194739995,
+        "wall_seconds": 389.6090612049993,
+        "num_models": 1
+      },
+      "eval": {
+        "num_gt_images": 76,
+        "num_registered": 76,
+        "num_points": 85825,
+        "auc5": 0.9810594186363936,
+        "auc10": 0.9905297093181968,
+        "median_pair_error_deg": 0.05672886600601948,
+        "median_center_error_m": 0.011521745063093194,
+        "mean_center_error_m": 0.012475817902395327
+      }
+    },
+    "kicker": {
+      "run": {
+        "extract_seconds": 18.42890968499887,
+        "match_seconds": 7.80027542300013,
+        "mapper_seconds": 20.462870958001076,
+        "wall_seconds": 46.69205606600008,
+        "num_models": 1
+      },
+      "eval": {
+        "num_gt_images": 31,
+        "num_registered": 30,
+        "num_points": 8043,
+        "auc5": 0.9205049225222812,
+        "auc10": 0.9279943967450116,
+        "median_pair_error_deg": 0.05567727670599604,
+        "median_center_error_m": 0.0015684643102473585,
+        "mean_center_error_m": 0.0018101990138680716
+      }
+    },
+    "meadow": {
+      "run": {
+        "extract_seconds": 11.224539438999273,
+        "match_seconds": 4.774093047999486,
+        "mapper_seconds": 6.151192304001597,
+        "wall_seconds": 22.149824791000356,
+        "num_models": 1
+      },
+      "eval": {
+        "num_gt_images": 15,
+        "num_registered": 14,
+        "num_points": 813,
+        "auc5": 0.8080327489962691,
+        "auc10": 0.837349707831468,
+        "median_pair_error_deg": 0.11731839330811848,
+        "median_center_error_m": 0.02096278237786374,
+        "mean_center_error_m": 0.030499812197918204
+      }
+    },
+    "office": {
+      "run": {
+        "extract_seconds": 13.128289247999419,
+        "match_seconds": 1.1110225650008942,
+        "mapper_seconds": 12.790536598000472,
+        "wall_seconds": 27.029848411000785,
+        "num_models": 2
+      },
+      "eval": {
+        "num_gt_images": 26,
+        "num_registered": 26,
+        "num_points": 1812,
+        "auc5": 0.8523547524873262,
+        "auc10": 0.9248588718060686,
+        "median_pair_error_deg": 0.34587982336764606,
+        "median_center_error_m": 0.0023144539387168193,
+        "mean_center_error_m": 0.0041204843873087075
+      }
+    },
+    "pipes": {
+      "run": {
+        "extract_seconds": 8.224043264999636,
+        "match_seconds": 1.2564613459999237,
+        "mapper_seconds": 5.39509962900047,
+        "wall_seconds": 14.87560424000003,
+        "num_models": 1
+      },
+      "eval": {
+        "num_gt_images": 14,
+        "num_registered": 14,
+        "num_points": 1219,
+        "auc5": 0.9766058962611174,
+        "auc10": 0.9883029481305587,
+        "median_pair_error_deg": 0.08658540101253215,
+        "median_center_error_m": 0.001601241958201561,
+        "mean_center_error_m": 0.0017923548423488288
+      }
+    },
+    "playground": {
+      "run": {
+        "extract_seconds": 37.23437327600004,
+        "match_seconds": 30.604042294000465,
+        "mapper_seconds": 26.82378702599999,
+        "wall_seconds": 94.6622025960005,
+        "num_models": 1
+      },
+      "eval": {
+        "num_gt_images": 38,
+        "num_registered": 38,
+        "num_points": 11169,
+        "auc5": 0.9804645379291863,
+        "auc10": 0.9902322689645932,
+        "median_pair_error_deg": 0.06450266277187716,
+        "median_center_error_m": 0.0015117615854866187,
+        "mean_center_error_m": 0.0016294917306931061
+      }
+    },
+    "relief": {
+      "run": {
+        "extract_seconds": 16.190424537999206,
+        "match_seconds": 8.447325704000832,
+        "mapper_seconds": 34.02697374200034,
+        "wall_seconds": 58.664723984000375,
+        "num_models": 1
+      },
+      "eval": {
+        "num_gt_images": 31,
+        "num_registered": 31,
+        "num_points": 17153,
+        "auc5": 0.986978731600006,
+        "auc10": 0.9934893658000028,
+        "median_pair_error_deg": 0.050670541559443276,
+        "median_center_error_m": 0.0011673078082702515,
+        "mean_center_error_m": 0.0014165177483814273
+      }
+    },
+    "relief_2": {
+      "run": {
+        "extract_seconds": 17.985766441999658,
+        "match_seconds": 6.257327347999308,
+        "mapper_seconds": 25.2272519119997,
+        "wall_seconds": 49.47034570199867,
+        "num_models": 1
+      },
+      "eval": {
+        "num_gt_images": 31,
+        "num_registered": 31,
+        "num_points": 10784,
+        "auc5": 0.9879228194614736,
+        "auc10": 0.9939614097307368,
+        "median_pair_error_deg": 0.05035781896161297,
+        "median_center_error_m": 0.001097507393904925,
+        "mean_center_error_m": 0.0011342037895927359
+      }
+    },
+    "terrace": {
+      "run": {
+        "extract_seconds": 22.407395620999523,
+        "match_seconds": 6.6799669209995045,
+        "mapper_seconds": 12.744464731000335,
+        "wall_seconds": 41.83182727299936,
+        "num_models": 1
+      },
+      "eval": {
+        "num_gt_images": 23,
+        "num_registered": 23,
+        "num_points": 6675,
+        "auc5": 0.9859781464715688,
+        "auc10": 0.9929890732357846,
+        "median_pair_error_deg": 0.05574203171727867,
+        "median_center_error_m": 0.0019414270967595577,
+        "mean_center_error_m": 0.002371344246726009
+      }
+    },
+    "terrains": {
+      "run": {
+        "extract_seconds": 25.711743679999927,
+        "match_seconds": 11.789148079998995,
+        "mapper_seconds": 26.95018930200058,
+        "wall_seconds": 64.4510810619995,
+        "num_models": 1
+      },
+      "eval": {
+        "num_gt_images": 42,
+        "num_registered": 42,
+        "num_points": 9911,
+        "auc5": 0.9810108357798697,
+        "auc10": 0.9905054178899346,
+        "median_pair_error_deg": 0.0718151958088057,
+        "median_center_error_m": 0.0012622203779693092,
+        "mean_center_error_m": 0.0012744304841731276
+      }
+    }
+  },
+  "config": {
+    "note": "COLMAP 4, repeat 3 of the same run"
+  },
+  "meta": {
+    "host": "gl3290.arc-ts.umich.edu",
+    "threads": 8,
+    "commit": "3804f94",
+    "slurm_job": "965967",
+    "cpus": "8"
+  }
+}

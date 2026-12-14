@@ -28,13 +28,18 @@ double seconds_since(Clock::time_point t0) {
   return std::chrono::duration<double>(Clock::now() - t0).count();
 }
 
-double huber_rho(double s, double delta) {
-  if (delta <= 0.0 || s <= delta * delta) return s;
+double huber_rho(double s, double delta, bool cauchy = false) {
+  if (delta <= 0.0) return s;
+  if (cauchy) return delta * delta * std::log1p(s / (delta * delta));
+  if (s <= delta * delta) return s;
   return 2.0 * delta * std::sqrt(s) - delta * delta;
 }
 
-double huber_weight(double s, double delta) {
-  if (delta <= 0.0 || s <= delta * delta) return 1.0;
+// rho'(s): the weight of a residual in the Gauss-Newton normal equations.
+double huber_weight(double s, double delta, bool cauchy = false) {
+  if (delta <= 0.0) return 1.0;
+  if (cauchy) return 1.0 / (1.0 + s / (delta * delta));
+  if (s <= delta * delta) return 1.0;
   return delta / std::sqrt(s);
 }
 
@@ -149,14 +154,14 @@ double BASummary::final_rms() const {
   return num_residuals > 0 ? std::sqrt(2.0 * final_cost / num_residuals) : 0.0;
 }
 
-double ba_cost(const BAProblem& p, double huber_delta) {
+double ba_cost(const BAProblem& p, double huber_delta, bool cauchy) {
   double c = 0.0;
   for (const auto& o : p.observations) {
     Vec2 r;
     if (!reprojection_jacobian(p.poses[o.camera].R, p.poses[o.camera].t, p.intrinsics[o.camera],
                                p.points[o.point], o.uv, &r, nullptr, nullptr, nullptr))
       continue;
-    c += huber_rho(r.squaredNorm(), huber_delta);
+    c += huber_rho(r.squaredNorm(), huber_delta, cauchy);
   }
   return 0.5 * c;
 }
@@ -199,7 +204,7 @@ BASummary bundle_adjust(BAProblem* problem, const BAOptions& opt) {
   bool pattern_analyzed = false;
   std::vector<Eigen::Triplet<double>> triplets;
 
-  double cost = ba_cost(P, opt.huber_delta);
+  double cost = ba_cost(P, opt.huber_delta, opt.cauchy);
   sum.initial_cost = cost;
   double lambda = opt.initial_lambda;
   double nu = 2.0;
@@ -229,7 +234,7 @@ BASummary bundle_adjust(BAProblem* problem, const BAOptions& opt) {
         for (int j = 0; j < 9; ++j)
           if (mask[j]) L.Jc[k].col(j).setZero();
         L.Jp[k] = P.point_constant[o.point] ? Mat23::Zero() : Jpt;
-        L.w[k] = huber_weight(r.squaredNorm(), opt.huber_delta);
+        L.w[k] = huber_weight(r.squaredNorm(), opt.huber_delta, opt.cauchy);
       }
       // Accumulate the normal-equation blocks.
       for (auto& u : U) u.setZero();
@@ -416,7 +421,7 @@ BASummary bundle_adjust(BAProblem* problem, const BAOptions& opt) {
       }
 
       apply_step(P, dc, dp, &candidate);
-      const double new_cost = ba_cost(candidate, opt.huber_delta);
+      const double new_cost = ba_cost(candidate, opt.huber_delta, opt.cauchy);
       const double rho = model > 0.0 ? (cost - new_cost) / model : -1.0;
       if (std::isfinite(new_cost) && rho > opt.min_relative_decrease) {
         accepted = true;
