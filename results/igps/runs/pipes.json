@@ -1,0 +1,99 @@
+{
+ "meta": {
+  "N": 14,
+  "P": 91,
+  "budgets": {
+   "0.05": 13,
+   "0.1": 13,
+   "0.15": 14,
+   "0.2": 18,
+   "0.3": 27,
+   "0.5": 46
+  },
+  "match_seconds_per_pair": 0.0066935609230403224
+ },
+ "EXH@1.0": {
+  "auc1": 0.8236017265377634,
+  "auc3": 0.941225010033354,
+  "auc5": 0.9647350060200124,
+  "auc10": 0.9823675030100063,
+  "num_registered": 14,
+  "num_images": 14,
+  "num_pairs": 71,
+  "num_pairs_with_matches": 71,
+  "mapper_seconds": 2.0580123249965254,
+  "returncode": 0
+ },
+ "RET@0.05": {
+  "auc1": 0.25167248166518386,
+  "auc3": 0.338985090208209,
+  "auc5": 0.3883192151359089,
+  "auc10": 0.49885081522037406,
+  "num_registered": 14,
+  "num_images": 14,
+  "num_pairs": 13,
+  "num_pairs_with_matches": 13,
+  "mapper_seconds": 1.844908414001111,
+  "returncode": 0
+ },
+ "RET@0.1": {
+  "auc1": 0.25167248166518386,
+  "auc3": 0.338985090208209,
+  "auc5": 0.3883192151359089,
+  "auc10": 0.49885081522037406,
+  "num_registered": 14,
+  "num_images": 14,
+  "num_pairs": 13,
+  "num_pairs_with_matches": 13,
+  "mapper_seconds": 1.241391925010248,
+  "returncode": 0
+ },
+ "RET@0.15": {
+  "auc1": 0.2852859061920142,
+  "auc3": 0.3809441079702974,
+  "auc5": 0.42651005065682385,
+  "auc10": 0.52384013522777,
+  "num_registered": 14,
+  "num_images": 14,
+  "num_pairs": 14,
+  "num_pairs_with_matches": 14,
+  "mapper_seconds": 0.8727208820055239,
+  "returncode": 0
+ },
+ "RET@0.2": {
+  "auc1": 0.4867912521522172,
+  "auc3": 0.6081480808638172,
+  "auc5": 0.6440734012943261,
+  "auc10": 0.6982158696185832,
+  "num_registered": 14,
+  "num_images": 14,
+  "num_pairs": 18,
+  "num_pairs_with_matches": 18,
+  "mapper_seconds": 0.8698275829956401,
+  "returncode": 0
+ },
+ "RET@0.3": {
+  "auc1": 0.8019252010746862,
+  "auc3": 0.9339750670248955,
+  "auc5": 0.9603850402149373,
+  "auc10": 0.9801925201074685,
+  "num_registered": 14,
+  "num_images": 14,
+  "num_pairs": 27,
+  "num_pairs_with_matches": 27,
+  "mapper_seconds": 1.8880124350107508,
+  "returncode": 0
+ },
+ "RET@0.5": {
+  "auc1": 0.840543256804066,
+  "auc3": 0.9467756664431279,
+  "auc5": 0.9680653998658766,
+  "auc10": 0.9840326999329385,
+  "num_registered": 14,
+  "num_images": 14,
+  "num_pairs": 46,
+  "num_pairs_with_matches": 46,
+  "mapper_seconds": 1.9285137580009177,
+  "returncode": 0
+ }
+}

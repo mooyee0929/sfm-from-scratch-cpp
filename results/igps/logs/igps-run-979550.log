@@ -1,0 +1,106 @@
+Model name:          Intel(R) Xeon(R) Gold 6254 CPU @ 3.10GHz
+pipes 14 extract 2.5s coarse 1.7s keypoints_equal_cache=True
+meadow 15 extract 4.6s coarse 4.2s keypoints_equal_cache=True
+office 26 extract 3.9s coarse 4.8s keypoints_equal_cache=True
+terrace 23 extract 4.1s coarse 5.6s keypoints_equal_cache=True
+kicker 31 extract 5.1s coarse 4.5s keypoints_equal_cache=True
+relief 31 extract 5.0s coarse 5.6s keypoints_equal_cache=True
+relief_2 31 extract 5.0s coarse 6.8s keypoints_equal_cache=True
+courtyard 38 extract 7.7s coarse 6.8s keypoints_equal_cache=True
+playground 38 extract 7.4s coarse 9.2s keypoints_equal_cache=True
+terrains 42 extract 6.8s coarse 11.1s keypoints_equal_cache=True
+delivery_area 44 extract 6.6s coarse 10.8s keypoints_equal_cache=True
+electro 45 extract 7.2s coarse 10.7s keypoints_equal_cache=True
+facade 76 extract 15.1s coarse 29.0s keypoints_equal_cache=True
+[pipes] EXH AUC@5 0.965
+[pipes] RET@0.05: 13 pairs AUC@5 0.388
+[pipes] RET@0.1: 13 pairs AUC@5 0.388
+[pipes] RET@0.15: 14 pairs AUC@5 0.427
+[pipes] RET@0.2: 18 pairs AUC@5 0.644
+[pipes] RET@0.3: 27 pairs AUC@5 0.960
+[pipes] RET@0.5: 46 pairs AUC@5 0.968
+[meadow] EXH AUC@5 0.920
+[meadow] RET@0.05: 14 pairs AUC@5 0.652
+[meadow] RET@0.1: 14 pairs AUC@5 0.652
+[meadow] RET@0.15: 16 pairs AUC@5 0.666
+[meadow] RET@0.2: 21 pairs AUC@5 0.645
+[meadow] RET@0.3: 32 pairs AUC@5 0.753
+[meadow] RET@0.5: 52 pairs AUC@5 0.884
+[office] EXH AUC@5 0.867
+[office] RET@0.05: 25 pairs AUC@5 0.403
+[office] RET@0.1: 32 pairs AUC@5 0.520
+[office] RET@0.15: 49 pairs AUC@5 0.560
+[office] RET@0.2: 65 pairs AUC@5 0.847
+[office] RET@0.3: 98 pairs AUC@5 0.861
+[office] RET@0.5: 162 pairs AUC@5 0.848
+[terrace] EXH AUC@5 0.977
+[terrace] RET@0.05: 22 pairs AUC@5 0.768
+[terrace] RET@0.1: 25 pairs AUC@5 0.765
+[terrace] RET@0.15: 38 pairs AUC@5 0.974
+[terrace] RET@0.2: 51 pairs AUC@5 0.976
+[terrace] RET@0.3: 76 pairs AUC@5 0.976
+[terrace] RET@0.5: 126 pairs AUC@5 0.978
+[kicker] EXH AUC@5 0.975
+[kicker] RET@0.05: 30 pairs AUC@5 0.712
+[kicker] RET@0.1: 46 pairs AUC@5 0.712
+[kicker] RET@0.15: 70 pairs AUC@5 0.961
+[kicker] RET@0.2: 93 pairs AUC@5 0.967
+[kicker] RET@0.3: 140 pairs AUC@5 0.961
+[kicker] RET@0.5: 232 pairs AUC@5 0.964
+[relief] EXH AUC@5 0.981
+[relief] RET@0.05: 30 pairs AUC@5 0.676
+[relief] RET@0.1: 46 pairs AUC@5 0.978
+[relief] RET@0.15: 70 pairs AUC@5 0.981
+[relief] RET@0.2: 93 pairs AUC@5 0.979
+[relief] RET@0.3: 140 pairs AUC@5 0.983
+[relief] RET@0.5: 232 pairs AUC@5 0.985
+[relief_2] EXH AUC@5 0.986
+[relief_2] RET@0.05: 30 pairs AUC@5 0.422
+[relief_2] RET@0.1: 46 pairs AUC@5 0.976
+[relief_2] RET@0.15: 70 pairs AUC@5 0.975
+[relief_2] RET@0.2: 93 pairs AUC@5 0.984
+[relief_2] RET@0.3: 140 pairs AUC@5 0.985
+[relief_2] RET@0.5: 232 pairs AUC@5 0.986
+[courtyard] EXH AUC@5 0.973
+[courtyard] RET@0.05: 37 pairs AUC@5 0.806
+[courtyard] RET@0.1: 70 pairs AUC@5 0.918
+[courtyard] RET@0.15: 105 pairs AUC@5 0.958
+[courtyard] RET@0.2: 141 pairs AUC@5 0.965
+[courtyard] RET@0.3: 211 pairs AUC@5 0.970
+[courtyard] RET@0.5: 352 pairs AUC@5 0.972
+[playground] EXH AUC@5 0.979
+[playground] RET@0.05: 37 pairs AUC@5 0.379
+[playground] RET@0.1: 70 pairs AUC@5 0.931
+[playground] RET@0.15: 105 pairs AUC@5 0.976
+[playground] RET@0.2: 141 pairs AUC@5 0.978
+[playground] RET@0.3: 211 pairs AUC@5 0.978
+[playground] RET@0.5: 352 pairs AUC@5 0.978
+[terrains] EXH AUC@5 0.967
+[terrains] RET@0.05: 43 pairs AUC@5 0.367
+[terrains] RET@0.1: 86 pairs AUC@5 0.385
+[terrains] RET@0.15: 129 pairs AUC@5 0.583
+[terrains] RET@0.2: 172 pairs AUC@5 0.580
+[terrains] RET@0.3: 258 pairs AUC@5 0.960
+[terrains] RET@0.5: 430 pairs AUC@5 0.964
+[delivery_area] EXH AUC@5 0.979
+[delivery_area] RET@0.05: 47 pairs AUC@5 0.693
+[delivery_area] RET@0.1: 95 pairs AUC@5 0.980
+[delivery_area] RET@0.15: 142 pairs AUC@5 0.981
+[delivery_area] RET@0.2: 189 pairs AUC@5 0.981
+[delivery_area] RET@0.3: 284 pairs AUC@5 0.981
+[delivery_area] RET@0.5: 473 pairs AUC@5 0.980
+[electro] EXH AUC@5 0.922
+[electro] RET@0.05: 50 pairs AUC@5 0.649
+[electro] RET@0.1: 99 pairs AUC@5 0.870
+[electro] RET@0.15: 148 pairs AUC@5 0.937
+[electro] RET@0.2: 198 pairs AUC@5 0.848
+[electro] RET@0.3: 297 pairs AUC@5 0.934
+[electro] RET@0.5: 495 pairs AUC@5 0.922
+[facade] EXH AUC@5 0.964
+[facade] RET@0.05: 142 pairs AUC@5 0.875
+[facade] RET@0.1: 285 pairs AUC@5 0.960
+[facade] RET@0.15: 428 pairs AUC@5 0.958
+[facade] RET@0.2: 570 pairs AUC@5 0.976
+[facade] RET@0.3: 855 pairs AUC@5 0.961
+[facade] RET@0.5: 1425 pairs AUC@5 0.963
+IGPS_RUN_DONE

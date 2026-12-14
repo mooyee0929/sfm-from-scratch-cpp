@@ -1,0 +1,17 @@
+Tesla V100-PCIE-16GB, 16384 MiB
+Warning, cannot find cuda-compiled version of RoPE2D, using a slow pytorch version instead
+model load 44.4s
+courtyard 38 (350, 518) 13.2s
+delivery_area 44 (350, 518) 15.7s
+electro 45 (350, 518) 16.1s
+facade 76 (350, 518) 36.3s
+kicker 31 (350, 518) 11.2s
+meadow 15 (350, 518) 4.6s
+office 26 (350, 518) 7.8s
+pipes 14 (350, 518) 4.1s
+playground 38 (350, 518) 14.5s
+relief 31 (350, 518) 10.5s
+relief_2 31 (350, 518) 10.5s
+terrace 23 (350, 518) 7.4s
+terrains 42 (350, 518) 14.9s
+IGPS_PREP_DONE
