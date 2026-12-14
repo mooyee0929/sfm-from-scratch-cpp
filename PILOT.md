@@ -1,0 +1,91 @@
+# Pilot: Z₄-Sync — set-level 90° orientation synchronisation before feed-forward 3D inference
+
+Branch `pilot/z4sync` (worktree of `sfm-from-scratch-cpp`, forked from `dev/improve` at 2cdea08).
+Goal: a go/kill decision for the method paper candidate "Z₄-Sync" (roadmap report
+`3D 備案研究題目與方法.md`, 第 5 名; research note T3). This is not a paper.
+
+## 1. Hypothesis
+
+Rotated photos (multiples of 90°, EXIF missing or wrong) hurt feed-forward multi-view models
+(VGGT-1B, π³, VGGT-Ω). "Which Way Is Up?" (arXiv 2611.31478v2) shows that per-image fixes
+are partial: orientation classifiers turn 95–100% of rotated photos upright but also turn
+3–5% of upright photos, and the G3T gravity head misses 180°.
+
+H: solving one orientation per photo **jointly** — pairwise relative 90° rotations from a
+rotation-augmented ALIKED+LightGlue matcher, synchronised over the pair graph with a spectral
+Z₄ solver, gauge fixed by a majority or classifier prior — makes (a) close to zero false flips
+and (b) recovers nearly all of the pose accuracy an oracle upright would, clearly better than
+per-image baselines, including test-time augmentation (TTA) over the 4 rotations by maximum
+model confidence.
+
+## 2. Pre-registered decision rule (written before any experiment was run)
+
+The report's kill condition is "the TTA baseline already recovers most of the gap, with zero
+false flips". It is made precise here.
+
+**Setting.** 12-photo sets, all pairs (66) scored. Pose metric: per pair, the maximum of the
+relative-rotation error and the relative translation-direction error (degrees, with the
+translation sign ambiguity, as in VGGT); AUC@5 and AUC@10 are the continuous areas under the
+accuracy curve on [0, T] (`metrics.auc`). Predicted cameras are mapped back by the rotation
+the pipeline applied before scoring, so every method is scored on the same photos.
+**Primary metric: AUC@10. Primary data: ETH3D** (13 high-res training scenes). Mip-NeRF 360
+is secondary (consistency check only).
+
+Conditions per set:
+- `clean`: every photo upright (ETH3D's own sideways photos turned upright with GT).
+- `synth` (two random draws per set, seeded): 3 of 12 photos turned by a uniformly random
+  k ∈ {90°, 180°, 270°} from upright.
+- `native` (ETH3D only, sets of delivery_area, playground, relief, relief_2 with ≥1 sideways
+  photo): photos as stored.
+
+Methods: `none` (feed as given), `oracle` (upright from GT), `cls` (per-image classifier,
+check_orientation ResNeXt-50 from 2611.31478's list), `tta` (per photo, try the 4 rotations
+with the rest of the set fixed, keep the one with the highest mean set confidence; all photos
+decided independently then applied together), `z4` (ours, majority gauge, no classifier),
+`z4+cls` (ours, classifier gauge). `z4+cls` is the primary Z₄-Sync variant.
+
+Quantities (ETH3D, mean over sets, then mean over the three models unless stated):
+- Gap G = AUC@10(oracle) − AUC@10(none) on `synth`.
+- Recovery(m) = (AUC@10(m) − AUC@10(none)) / G on `synth`.
+- False-flip rate FF(m) = share of photos that are upright on input (all `clean` photos plus
+  the 9 unrotated photos of each `synth` set) that m turns away from upright.
+- Orientation accuracy OA(m) on `synth` = share of all photos that end upright.
+- Margin Δ = AUC@10(z4+cls) − max(AUC@10(cls), AUC@10(tta)) on `synth` ∪ `clean` ∪ `native`
+  (all ETH3D set-conditions pooled), per model, with a paired percentile bootstrap 95% CI over
+  set-conditions.
+
+**KILL** if any of:
+- K0 (no problem to solve): G < 0.03 for all three models.
+- K1 (report's criterion): Recovery(tta) ≥ 0.80 and FF(tta) ≤ 0.5%.
+- K2 (no headroom): for every model, max(AUC@10(cls), AUC@10(tta)) ≥ AUC@10(oracle) − 0.01 on
+  ETH3D `synth` ∪ `clean` ∪ `native` pooled — a per-image fix is already at the oracle.
+- K3 (method fails): OA(z4+cls) < 97% or Recovery(z4+cls) < 0.80.
+
+**GO** if none of K0–K3 hold, and Δ ≥ 0.02 (mean over the three models) with the bootstrap CI
+of Δ above 0 for at least two of three models, and FF(z4+cls) ≤ 0.5%, and on Mip-NeRF 360 the
+same Δ is ≥ −0.005 (no reversal).
+
+**INCONCLUSIVE** otherwise.
+
+Fixed before running (no tuning on the evaluation sets):
+- Matcher: ALIKED (2048 keypoints, long side 1024 px) + LightGlue; for each pair and each of the
+  4 relative rotations, inliers = MAGSAC fundamental-matrix inliers (1.0 px at 1024 px scale,
+  confidence 0.999). Relative rotation = argmax inliers. Edge kept if best ≥ 20 inliers; edge
+  weight = best − second best inliers.
+- Sync: Hermitian H_ij = w_ij·i^{r_ij}, top eigenvector, phase rounded to Z₄, per connected
+  component. Gauge `z4`: the most common estimated orientation in a component is upright (ties:
+  keep stored); components of ≤2 photos are left unchanged. Gauge `z4+cls`: the offset that
+  maximises the summed classifier log-probability in each component; isolated photos take the
+  classifier's own prediction.
+- TTA score: mean over the 12 frames of the per-frame mean confidence (log depth-confidence for
+  VGGT and VGGT-Ω, sigmoid confidence for π³). A per-frame-own-confidence variant is reported
+  as secondary.
+- Inputs: each photo resized so its long side is S (518 for VGGT/π³, 512 for VGGT-Ω), turned,
+  then padded to S×S with white, so a 90° turn is a lossless pixel permutation and every
+  method feeds the same pixels. fp16 autocast on V100.
+- Sets: 3 sets per ETH3D scene, 2 per Mip-NeRF 360 scene (images_4, 7 local scenes), 12
+  photos evenly spaced in capture order with offsets 0, 1/3, 2/3 of a step; synthetic draws
+  seeded by (scene, set, draw).
+- If the smoke test shows that TTA does not fit the 8 V100-h budget, TTA is run only on ETH3D
+  (`synth` draw 0, `clean`, `native`), and K1/K2/Δ use those set-conditions. This choice is
+  made from timing only.
