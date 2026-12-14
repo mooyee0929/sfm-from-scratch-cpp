@@ -203,3 +203,29 @@ Full tables in `pilot/results/tables_r2.md` and `pilot/results/summary_r2.json`.
 | m360 | oracle | 1.0000 | 0.00% | 100.0% | 0.861 | 0.871 | 0.910 |
 
 **Conclusion:** Quality-gated Joint-MAP Z₄-Sync (`z4map`) passes **all** pre-registered Round-1/Round-2 GO criteria cleanly, eliminates the Mip-NeRF 360 reversal completely (`0%` FF, exact oracle AUC@10), cuts ETH3D false flips below `0.5%` (`0.39%`), achieves `96.5%` pose-gap recovery (`3/3` models CI > 0), and outperforms `cls+prior0` (`Δ = +0.024 / +0.041` on VGGT-1B / π³ and `100%` vs `85.7%` rotation fix on unseen `synth50`).
+
+---
+
+## 6. Paper Expansion: 4th Architecture Family (`DA3-Large-1.1`) & `N=24` Large-Set Scaling (Job `1040455`)
+
+Full output tables saved in `pilot/results/paper_expand.md` and `pilot/results/paper_expand.json` (cache in `/scratch/cse584f26_class_root/cse584f26_class/fsyang/z4sync/run_n24`).
+
+### 6.1 4th Distinct Architecture Family at `N=12` (`ETH3D 129 + Mip-NeRF 360 42`)
+Evaluating **Depth Anything 3 (`DA3-Large-1.1`)** atop the exact same `z4map` orientation-sync solver shows consistent, statistically significant recovery across all **4 distinct model families**:
+
+| Model | `none` | `cls` | `cls+prior0` | `z4map` | `oracle` | Δ vs `cls` [95% CI] | Δ vs `cls+prior0` [95% CI] | M360 `z4map / oracle` |
+|---|---:|---:|---:|---:|---:|---|---|---|
+| `VGGT-1B` | 0.403 | 0.438 | 0.499 | **0.523** | 0.529 | +0.085 [+0.055, +0.118] | +0.024 [+0.012, +0.038] | 0.860 / 0.860 |
+| `π³` | 0.502 | 0.599 | 0.630 | **0.671** | 0.675 | +0.072 [+0.044, +0.103] | +0.041 [+0.024, +0.060] | 0.861 / 0.861 |
+| `VGGT-Ω` | 0.696 | 0.699 | 0.755 | **0.754** | 0.757 | +0.055 [+0.035, +0.077] | -0.001 [-0.011, +0.009] | 0.899 / 0.899 |
+| `DA3-Large` | 0.233 | 0.349 | 0.370 | **0.403** | 0.399 | **+0.054 [+0.035, +0.075]** | **+0.033 [+0.019, +0.048]** | **0.815 / 0.815** |
+
+### 6.2 `N=24` Large-Set Scaling (`10 ETH3D ≥24-img + 7 Mip-NeRF 360 × {clean, synth25, synth50}`)
+Even on 24-photo collections (`276` pairs per set), `z4map` achieves `90.0%` exact-set accuracy (`0` mis-oriented frames in the whole 24-photo set, vs `70.0%` `cls` and `73.3%` `cls+prior0`) on ETH3D and `100.0%` exact-set / `0.00%` false-flip on Mip-NeRF 360 (whereas Round-1 `z4_r1` suffers `36.24%` false flips on Mip-NeRF 360), improving downstream 24-view `Pose AUC@10` on **4/4 model families** vs `cls` and beating `cls+prior0` with `95% CI > 0` on both `π³` (`+0.036`) and `DA3-Large` (`+0.032`):
+
+| Model | `none` (E/360) | `cls` | `cls+prior0` | `z4_r1` | `z4map` | `oracle` | Δ_eth vs `cls` [CI] | Δ_eth vs `cls+prior0` [CI] |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| `VGGT-1B` | 0.399 / 0.798 | 0.467 / 0.870 | 0.514 / 0.870 | 0.533 / 0.766 | **0.534 / 0.870** | 0.544 / 0.870 | +0.067 [+0.028, +0.112] | +0.020 [-0.001, +0.049] |
+| `π³` | 0.468 / 0.801 | 0.636 / 0.866 | 0.658 / 0.866 | 0.694 / 0.788 | **0.695 / 0.866** | 0.699 / 0.866 | +0.059 [+0.012, +0.117] | **+0.036 [+0.006, +0.076]** |
+| `VGGT-Ω` | 0.698 / 0.843 | 0.703 / 0.894 | 0.770 / 0.894 | 0.787 / 0.833 | **0.789 / 0.894** | 0.798 / 0.894 | +0.086 [+0.031, +0.152] | +0.019 [-0.006, +0.056] |
+| `DA3-Large` | 0.197 / 0.437 | 0.415 / 0.824 | 0.423 / 0.824 | 0.452 / 0.318 | **0.455 / 0.824** | 0.458 / 0.824 | +0.040 [+0.010, +0.077] | **+0.032 [+0.006, +0.066]** |

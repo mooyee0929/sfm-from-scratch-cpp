@@ -80,4 +80,41 @@ class VGGTOmegaRunner:
         return extri[:, :3, :3], extri[:, :3, 3], conf
 
 
-RUNNERS = {"vggt1b": VGGTRunner, "pi3": Pi3Runner, "vggtomega": VGGTOmegaRunner}
+class DA3LargeRunner:
+    name = "da3large"
+    size = 518
+    repo = "depth-anything/DA3-LARGE-1.1"
+
+    def __init__(self, device):
+        import json
+        from pathlib import Path
+        from huggingface_hub import snapshot_download
+        from safetensors.torch import load_file
+        from depth_anything_3.cfg import create_object
+
+        path = Path(snapshot_download(self.repo))
+        cfg = json.loads((path / "config.json").read_text())["config"]
+        cfg.pop("gs_head", None)
+        cfg.pop("gs_adapter", None)
+        self.model = create_object(cfg)
+        sd = {k[len("model."):]: v for k, v in load_file(path / "model.safetensors").items() if k.startswith("model.")}
+        missing, unexpected = self.model.load_state_dict(sd, strict=False)
+        assert all("output_conv2_aux" in k for k in missing), missing[:5]
+        assert all(k.startswith("gs_") or "output_conv2_aux" in k for k in unexpected), unexpected[:5]
+        self.model = self.model.to(device).eval()
+        self.mean = torch.tensor([0.485, 0.456, 0.406], device=device).view(1, 3, 1, 1)
+        self.std = torch.tensor([0.229, 0.224, 0.225], device=device).view(1, 3, 1, 1)
+
+    @torch.no_grad()
+    def __call__(self, imgs):
+        x = ((imgs - self.mean) / self.std)[None]
+        with torch.autocast("cuda", dtype=torch.float16):
+            out = self.model(x, None, None, [], False, False, "saddle_balanced")
+        ext = out["extrinsics"][0].double().cpu().numpy()[:, :3, :4]
+        conf = out["depth_conf"][0].float()
+        if conf.dim() == 4:
+            conf = conf[..., 0] if conf.shape[-1] == 1 else conf[:, 0]
+        return ext[:, :3, :3], ext[:, :3, 3], conf.mean((1, 2)).cpu().numpy()
+
+
+RUNNERS = {"vggt1b": VGGTRunner, "pi3": Pi3Runner, "vggtomega": VGGTOmegaRunner, "da3large": DA3LargeRunner}
