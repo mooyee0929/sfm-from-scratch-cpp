@@ -74,18 +74,24 @@ This section changes the pipeline one step at a time and measures every change a
 
 Every number is end-to-end wall time summed over the 13 scenes, on 8 threads of a Xeon Gold 6254. Our runs use fixed seeds and are deterministic. GPU stages ran on one V100 (16 GB), and their time is shown separately and also included in the total. The full tables are in [`results/improve/SUMMARY.md`](results/improve/SUMMARY.md) and the raw runs in `results/improve/*.json`. COLMAP is the same pycolmap 4.2.1 setup as above: same images, fixed intrinsics, 1600 px, exhaustive matching.
 
-**COLMAP is not deterministic.** Across three identical runs its mean AUC@5 is 0.945 (min 0.941, max 0.952), and its per-scene results vary more than that on meadow, office and pipes. That spread is as large as most single changes below. COLMAP is therefore shown as the mean of its 3 runs, with the range, and the per-scene table uses its best run.
+**COLMAP is not deterministic, and one scene dominates the spread.** Across three identical runs, COLMAP's mean AUC@5 ranges from 0.941 to 0.952. Almost all of that comes from **meadow**: run 1 registers all 15 of its images (AUC@5 0.943), runs 2 and 3 register 14 (0.81). One image more or less on a 15-image scene moves the 13-scene mean by 0.01–0.02, as much as most changes below. Without meadow, COLMAP's three runs agree within 0.001 (0.952–0.953).
+
+The tables therefore give the 13-scene mean and also the mean over the other 12 scenes. COLMAP is shown as the mean of its 3 runs with the range, and the per-scene table uses its best run.
 
 ### Summary
 
-| pipeline | mean AUC@5° | registered | total time | of which GPU |
-|---|---:|---:|---:|---:|
-| before: merged pipeline (OpenCV BFMatcher) | 0.930 | 448/454 | 93.8 min | – |
-| + BLAS matcher (same matches) | 0.930 | 448/454 | 14.8 min | – |
-| **final incremental**: + retrieval (k=20) + Cauchy loss + 10 local-BA iterations | **0.938** | 448/454 | **11.9 min** | – |
-| **hybrid**: π³ poses + our global BA, all mapper options | **0.958** | **453/454** | 14.9 min | 3.4 min (π³) |
-| hybrid with retrieval and Cauchy loss | 0.955 | 453/454 | **11.4 min** | 3.4 min (π³) |
-| COLMAP 4, mean of 3 runs (range) | 0.945 (0.941–0.952) | 449/454 | 17.7 min | – |
+| pipeline | mean AUC@5° | without meadow | registered | total time | of which GPU |
+|---|---:|---:|---:|---:|---:|
+| before: merged pipeline (OpenCV BFMatcher) | 0.930 | 0.945 | 448/454 | 93.8 min | – |
+| + BLAS matcher (same matches) | 0.930 | 0.945 | 448/454 | 14.8 min | – |
+| **fast**: + retrieval (k=20) + Cauchy loss + 10 local-BA iterations | 0.938 | 0.948 | 448/454 | **11.9 min** | – |
+| **accurate**: as fast, with COLMAP's SIFT | 0.942 | **0.952** | 448/454 | 17.3 min | – |
+| **hybrid**: π³ poses + our global BA, all mapper options | **0.958** | **0.961** | **453/454** | 14.9 min | 3.4 min (π³) |
+| hybrid with retrieval and Cauchy loss | 0.955 | 0.959 | 453/454 | **11.4 min** | 3.4 min (π³) |
+| COLMAP 4, mean of 3 runs (range) | 0.945 (0.941–0.952) | 0.952 (0.952–0.953) | 449/454 | 17.7 min | – |
+
+- **Speed and accuracy.** The fast pipeline is 7.9× faster than the merged one and 1.5× faster than COLMAP. The accurate pipeline equals COLMAP's accuracy outside meadow, in the same time.
+- **The hybrid is the most accurate on every measure.** On meadow, all incremental pipelines, COLMAP's included, register 14 or 15 of 15 images depending on the run.
 
 <p align="center"><img src="assets/improve_speed_accuracy.png" alt="End-to-end time vs mean AUC@5 over 13 ETH3D scenes: the merged pipeline at 94 minutes, the BLAS matcher and final incremental pipeline at 12 to 15 minutes, the hybrid above COLMAP's range at 11 to 15 minutes, COLMAP at 18 minutes" width="760"></p>
 
@@ -143,7 +149,14 @@ Measured against the ground-truth geometry, COLMAP's front-end gives **57% more 
 - **The matching rule is not.** COLMAP's angular ratio test changes nothing with its own SIFT. With OpenCV's SIFT it lets in more false matches and loses 0.011.
 - **Lowering OpenCV's contrast threshold** adds 14% more matches but no precision, and only +0.005.
 
-**Accurate end to end.** COLMAP's SIFT, now in worker processes, combined with retrieval and our mapper: *run in progress; numbers follow in this PR.*
+**Accurate end to end.** COLMAP's SIFT now runs in worker processes, which cuts its extraction from 1107 s to 186 s. Combined with retrieval (k=20) and Cauchy loss with 10 local-BA iterations, this gives:
+- **Accuracy:** 0.9524 without meadow, against 0.9519–0.9529 over COLMAP's three runs.
+- **Time:** 17.3 min against COLMAP's 17.7 min.
+- **Meadow:** it registers 14 of 15 images (AUC@5 0.811), like COLMAP's runs 2 and 3, so its 13-scene mean is 0.942.
+
+On the 12 other scenes, every pipeline with COLMAP's SIFT agrees within 0.003, whatever the mapper options. All 13-scene differences between them come from whether meadow's 15th image registers. That is why "all options" scores 0.951 with exhaustive pairs (meadow 15/15) and 0.930 with retrieval (meadow 14/15, AUC@5 0.66).
+
+Adding π³ poses to the accurate front-end (hybrid) gives 0.962 without meadow and registers all 454 images, the best of any pipeline here.
 
 ### 4. Learned features: ALIKED + LightGlue
 

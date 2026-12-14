@@ -85,6 +85,8 @@ def summary(name: str) -> dict:
     out = {
         "auc5": float(np.mean([e["auc5"] for e in ev])),
         "auc10": float(np.mean([e["auc10"] for e in ev])),
+        # meadow has 15 images: one image more or less registered moves the 13-scene mean by 0.01-0.02
+        "auc5_no_meadow": float(np.mean([d[s]["eval"]["auc5"] for s in ss if s != "meadow"])),
         "registered": sum(e["num_registered"] for e in ev),
         "images": sum(e["num_gt_images"] for e in ev),
         "wall": sum(end_to_end(r) for r in run),
@@ -230,13 +232,13 @@ ABLATIONS = [
 
 
 def table(rows: list[tuple[str, str]]) -> str:
-    lines = ["| pipeline | mean AUC@5 | mean AUC@10 | registered | extract (s) | match (s) | π³ (s) "
-             "| mapper (s) | total (s) | hardware |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+    lines = ["| pipeline | mean AUC@5 | AUC@5 without meadow | mean AUC@10 | registered | extract (s) | match (s) "
+             "| π³ (s) | mapper (s) | total (s) | hardware |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, label in rows:
         s = summary(name)
         pi3 = f"{s['pi3']:.0f}" if s["pi3"] else "–"
-        lines.append(f"| {label} | {s['auc5']:.3f} | {s['auc10']:.3f} | {s['registered']}/{s['images']} | "
+        lines.append(f"| {label} | {s['auc5']:.3f} | {s['auc5_no_meadow']:.3f} | {s['auc10']:.3f} | {s['registered']}/{s['images']} | "
                      f"{s['extract']:.0f} | {s['match']:.0f} | {pi3} | {s['mapper']:.0f} | {s['wall']:.0f} "
                      f"| {s['hardware']} |")
     return "\n".join(lines)
@@ -258,9 +260,11 @@ def per_scene_table(rows: list[tuple[str, str]]) -> str:
 def colmap_spread(names: list[str]) -> str:
     vals = [summary(n) for n in names]
     a = [v["auc5"] for v in vals]
+    b = [v["auc5_no_meadow"] for v in vals]
     t = [v["wall"] for v in vals]
     return (f"COLMAP over {len(vals)} identical runs: mean AUC@5 {np.mean(a):.4f} "
-            f"(min {min(a):.4f}, max {max(a):.4f}); total time {np.mean(t):.0f} s "
+            f"(min {min(a):.4f}, max {max(a):.4f}); without meadow {np.mean(b):.4f} "
+            f"(min {min(b):.4f}, max {max(b):.4f}); total time {np.mean(t):.0f} s "
             f"(min {min(t):.0f}, max {max(t):.0f}).")
 
 

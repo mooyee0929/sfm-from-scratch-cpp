@@ -1,0 +1,959 @@
+{
+  "scenes": {
+    "courtyard": {
+      "run": {
+        "num_images": 38,
+        "num_registered": 38,
+        "num_points": 48197,
+        "mean_reproj_error_px": 0.216073,
+        "mean_track_length": 3.39857,
+        "num_pairs_input": 452,
+        "num_pairs_verified": 381,
+        "num_tracks": 51975,
+        "init_pair": [
+          0,
+          37
+        ],
+        "num_local_ba": 0,
+        "num_global_ba": 4,
+        "num_completed_obs": 1089,
+        "num_merged_points": 0,
+        "focal_search_factor": 0,
+        "seconds_focal_search": 0,
+        "seconds_verify": 3.17228,
+        "seconds_tracks": 0.135477,
+        "seconds_init": 2.4347e-05,
+        "seconds_register": 1.373e-06,
+        "seconds_triangulate": 0.693813,
+        "seconds_local_ba": 0,
+        "seconds_global_ba": 10.7372,
+        "seconds_filter": 0.161126,
+        "seconds_mapper": 15.1546,
+        "seconds_frontend": 0,
+        "frontend": {
+          "num_images": 38,
+          "mean_keypoints": 11325.315789473685,
+          "num_pairs_kept": 452,
+          "num_pairs_total": 452,
+          "num_pairs_matched": 452,
+          "num_pairs_exhaustive": 703,
+          "extract_seconds": 16.98273797199363,
+          "match_seconds": 65.97234281201963,
+          "pair_selection_seconds": 0.7112548860022798,
+          "matcher": "blas",
+          "extractor": "pycolmap",
+          "pair_selection": "coarse",
+          "reused_from": "final_colmap_sift"
+        },
+        "init_stats": {
+          "num_images": 38,
+          "input_size": [
+            350,
+            518
+          ],
+          "load_seconds": 8.756136189000244,
+          "inference_seconds": 6.050980508999601,
+          "peak_memory_gb": 6.720264434814453,
+          "gpu": "Tesla V100-PCIE-16GB",
+          "model_load_seconds": 41.28183248100004
+        },
+        "wall_seconds": 16.081548319983995,
+        "returncode": 0
+      },
+      "eval": {
+        "num_gt_images": 38,
+        "num_registered": 38,
+        "num_points": 48197,
+        "auc5": 0.9758460207139542,
+        "auc10": 0.9879230103569767,
+        "median_pair_error_deg": 0.07839539719074398,
+        "median_center_error_m": 0.004600433148931981,
+        "mean_center_error_m": 0.006522125796588242
+      }
+    },
+    "delivery_area": {
+      "run": {
+        "num_images": 44,
+        "num_registered": 44,
+        "num_points": 28455,
+        "mean_reproj_error_px": 0.265202,
+        "mean_track_length": 3.11211,
+        "num_pairs_input": 420,
+        "num_pairs_verified": 308,
+        "num_tracks": 29162,
+        "init_pair": [
+          0,
+          15
+        ],
+        "num_local_ba": 0,
+        "num_global_ba": 4,
+        "num_completed_obs": 1754,
+        "num_merged_points": 0,
+        "focal_search_factor": 0,
+        "seconds_focal_search": 0,
+        "seconds_verify": 0.940508,
+        "seconds_tracks": 0.0587606,
+        "seconds_init": 1.3995e-05,
+        "seconds_register": 1.502e-06,
+        "seconds_triangulate": 0.223722,
+        "seconds_local_ba": 0,
+        "seconds_global_ba": 4.57448,
+        "seconds_filter": 0.0699444,
+        "seconds_mapper": 6.00004,
+        "seconds_frontend": 0,
+        "frontend": {
+          "num_images": 44,
+          "mean_keypoints": 4792.977272727273,
+          "num_pairs_kept": 420,
+          "num_pairs_total": 494,
+          "num_pairs_matched": 494,
+          "num_pairs_exhaustive": 946,
+          "extract_seconds": 16.5906023849966,
+          "match_seconds": 11.152645960013615,
+          "pair_selection_seconds": 0.9253454910067376,
+          "matcher": "blas",
+          "extractor": "pycolmap",
+          "pair_selection": "coarse",
+          "reused_from": "final_colmap_sift"
+        },
+        "init_stats": {
+          "num_images": 44,
+          "input_size": [
+            350,
+            518
+          ],
+          "load_seconds": 8.84602102100007,
+          "inference_seconds": 6.158568335999917,
+          "peak_memory_gb": 6.936381816864014,
+          "gpu": "Tesla V100-PCIE-16GB",
+          "model_load_seconds": 41.28183248100004
+        },
+        "wall_seconds": 6.520134911988862,
+        "returncode": 0
+      },
+      "eval": {
+        "num_gt_images": 44,
+        "num_registered": 44,
+        "num_points": 28455,
+        "auc5": 0.9835379333754833,
+        "auc10": 0.9917689666877416,
+        "median_pair_error_deg": 0.06159115388109236,
+        "median_center_error_m": 0.003967441201219814,
+        "mean_center_error_m": 0.004131258521202953
+      }
+    },
+    "electro": {
+      "run": {
+        "num_images": 45,
+        "num_registered": 45,
+        "num_points": 19070,
+        "mean_reproj_error_px": 0.290711,
+        "mean_track_length": 3.21002,
+        "num_pairs_input": 420,
+        "num_pairs_verified": 313,
+        "num_tracks": 27411,
+        "init_pair": [
+          0,
+          26
+        ],
+        "num_local_ba": 0,
+        "num_global_ba": 4,
+        "num_completed_obs": 265,
+        "num_merged_points": 0,
+        "focal_search_factor": 0,
+        "seconds_focal_search": 0,
+        "seconds_verify": 0.678618,
+        "seconds_tracks": 0.0508793,
+        "seconds_init": 1.3614e-05,
+        "seconds_register": 1.569e-06,
+        "seconds_triangulate": 0.565424,
+        "seconds_local_ba": 0,
+        "seconds_global_ba": 2.80792,
+        "seconds_filter": 0.0526941,
+        "seconds_mapper": 4.24534,
+        "seconds_frontend": 0,
+        "frontend": {
+          "num_images": 45,
+          "mean_keypoints": 4831.333333333333,
+          "num_pairs_kept": 420,
+          "num_pairs_total": 516,
+          "num_pairs_matched": 516,
+          "num_pairs_exhaustive": 990,
+          "extract_seconds": 16.82240351900691,
+          "match_seconds": 12.425442273990484,
+          "pair_selection_seconds": 0.9650508810009342,
+          "matcher": "blas",
+          "extractor": "pycolmap",
+          "pair_selection": "coarse",
+          "reused_from": "final_colmap_sift"
+        },
+        "init_stats": {
+          "num_images": 45,
+          "input_size": [
+            350,
+            518
+          ],
+          "load_seconds": 9.330304193999837,
+          "inference_seconds": 6.394631683000171,
+          "peak_memory_gb": 6.978132247924805,
+          "gpu": "Tesla V100-PCIE-16GB",
+          "model_load_seconds": 41.28183248100004
+        },
+        "wall_seconds": 4.810689892998198,
+        "returncode": 0
+      },
+      "eval": {
+        "num_gt_images": 45,
+        "num_registered": 45,
+        "num_points": 19070,
+        "auc5": 0.9676264751639833,
+        "auc10": 0.9828031365718907,
+        "median_pair_error_deg": 0.0732011331100158,
+        "median_center_error_m": 0.0022447326242926256,
+        "mean_center_error_m": 0.0037730220747361964
+      }
+    },
+    "facade": {
+      "run": {
+        "num_images": 76,
+        "num_registered": 76,
+        "num_points": 119523,
+        "mean_reproj_error_px": 0.258887,
+        "mean_track_length": 4.23334,
+        "num_pairs_input": 1031,
+        "num_pairs_verified": 937,
+        "num_tracks": 127004,
+        "init_pair": [
+          0,
+          40
+        ],
+        "num_local_ba": 0,
+        "num_global_ba": 4,
+        "num_completed_obs": 6867,
+        "num_merged_points": 0,
+        "focal_search_factor": 0,
+        "seconds_focal_search": 0,
+        "seconds_verify": 5.95236,
+        "seconds_tracks": 0.498883,
+        "seconds_init": 6.1928e-05,
+        "seconds_register": 2.747e-06,
+        "seconds_triangulate": 2.05368,
+        "seconds_local_ba": 0,
+        "seconds_global_ba": 52.2411,
+        "seconds_filter": 0.793069,
+        "seconds_mapper": 62.4978,
+        "seconds_frontend": 0,
+        "frontend": {
+          "num_images": 76,
+          "mean_keypoints": 14734.394736842105,
+          "num_pairs_kept": 1031,
+          "num_pairs_total": 1051,
+          "num_pairs_matched": 1051,
+          "num_pairs_exhaustive": 2850,
+          "extract_seconds": 35.98991062899586,
+          "match_seconds": 238.17588020401308,
+          "pair_selection_seconds": 2.777921653003432,
+          "matcher": "blas",
+          "extractor": "pycolmap",
+          "pair_selection": "coarse",
+          "reused_from": "final_colmap_sift"
+        },
+        "init_stats": {
+          "num_images": 76,
+          "input_size": [
+            350,
+            518
+          ],
+          "load_seconds": 19.192833871999937,
+          "inference_seconds": 15.943061052000303,
+          "peak_memory_gb": 8.087268829345703,
+          "gpu": "Tesla V100-PCIE-16GB",
+          "model_load_seconds": 41.28183248100004
+        },
+        "wall_seconds": 64.97620018798625,
+        "returncode": 0
+      },
+      "eval": {
+        "num_gt_images": 76,
+        "num_registered": 76,
+        "num_points": 119523,
+        "auc5": 0.9832233491566296,
+        "auc10": 0.9916116745783146,
+        "median_pair_error_deg": 0.05703046470479828,
+        "median_center_error_m": 0.01281224903277065,
+        "mean_center_error_m": 0.013457052014081667
+      }
+    },
+    "kicker": {
+      "run": {
+        "num_images": 31,
+        "num_registered": 31,
+        "num_points": 14138,
+        "mean_reproj_error_px": 0.356245,
+        "mean_track_length": 3.32869,
+        "num_pairs_input": 345,
+        "num_pairs_verified": 236,
+        "num_tracks": 14955,
+        "init_pair": [
+          0,
+          9
+        ],
+        "num_local_ba": 0,
+        "num_global_ba": 4,
+        "num_completed_obs": 185,
+        "num_merged_points": 0,
+        "focal_search_factor": 0,
+        "seconds_focal_search": 0,
+        "seconds_verify": 1.23759,
+        "seconds_tracks": 0.0329858,
+        "seconds_init": 2.8004e-05,
+        "seconds_register": 1.118e-06,
+        "seconds_triangulate": 0.132001,
+        "seconds_local_ba": 0,
+        "seconds_global_ba": 3.25727,
+        "seconds_filter": 0.0438421,
+        "seconds_mapper": 4.76888,
+        "seconds_frontend": 0,
+        "frontend": {
+          "num_images": 31,
+          "mean_keypoints": 4447.419354838709,
+          "num_pairs_kept": 345,
+          "num_pairs_total": 361,
+          "num_pairs_matched": 361,
+          "num_pairs_exhaustive": 465,
+          "extract_seconds": 11.37736526801018,
+          "match_seconds": 7.456917361996602,
+          "pair_selection_seconds": 0.49555663601495326,
+          "matcher": "blas",
+          "extractor": "pycolmap",
+          "pair_selection": "coarse",
+          "reused_from": "final_colmap_sift"
+        },
+        "init_stats": {
+          "num_images": 31,
+          "input_size": [
+            350,
+            518
+          ],
+          "load_seconds": 7.546390261000397,
+          "inference_seconds": 3.4866693339999983,
+          "peak_memory_gb": 6.475761890411377,
+          "gpu": "Tesla V100-PCIE-16GB",
+          "model_load_seconds": 41.28183248100004
+        },
+        "wall_seconds": 5.095345171022927,
+        "returncode": 0
+      },
+      "eval": {
+        "num_gt_images": 31,
+        "num_registered": 31,
+        "num_points": 14138,
+        "auc5": 0.9285874128919298,
+        "auc10": 0.9577284149207499,
+        "median_pair_error_deg": 0.06599611903183664,
+        "median_center_error_m": 0.005125513980197893,
+        "mean_center_error_m": 0.013273348735462268
+      }
+    },
+    "meadow": {
+      "run": {
+        "num_images": 15,
+        "num_registered": 15,
+        "num_points": 2733,
+        "mean_reproj_error_px": 0.326283,
+        "mean_track_length": 2.40907,
+        "num_pairs_input": 96,
+        "num_pairs_verified": 76,
+        "num_tracks": 3486,
+        "init_pair": [
+          0,
+          10
+        ],
+        "num_local_ba": 0,
+        "num_global_ba": 4,
+        "num_completed_obs": 30,
+        "num_merged_points": 0,
+        "focal_search_factor": 0,
+        "seconds_focal_search": 0,
+        "seconds_verify": 0.252189,
+        "seconds_tracks": 0.00766635,
+        "seconds_init": 4.831e-06,
+        "seconds_register": 5.75e-07,
+        "seconds_triangulate": 0.0525368,
+        "seconds_local_ba": 0,
+        "seconds_global_ba": 0.275349,
+        "seconds_filter": 0.00388877,
+        "seconds_mapper": 0.600581,
+        "seconds_frontend": 0,
+        "frontend": {
+          "num_images": 15,
+          "mean_keypoints": 11923.066666666668,
+          "num_pairs_kept": 96,
+          "num_pairs_total": 105,
+          "num_pairs_matched": 105,
+          "num_pairs_exhaustive": 105,
+          "extract_seconds": 7.465580293996027,
+          "match_seconds": 15.846047141007148,
+          "pair_selection_seconds": 4.884498775936663e-05,
+          "matcher": "blas",
+          "extractor": "pycolmap",
+          "pair_selection": "coarse",
+          "reused_from": "final_colmap_sift"
+        },
+        "init_stats": {
+          "num_images": 15,
+          "input_size": [
+            350,
+            518
+          ],
+          "load_seconds": 3.913446718999694,
+          "inference_seconds": 1.1995661810001366,
+          "peak_memory_gb": 5.898876190185547,
+          "gpu": "Tesla V100-PCIE-16GB",
+          "model_load_seconds": 41.28183248100004
+        },
+        "wall_seconds": 0.9332293249899521,
+        "returncode": 0
+      },
+      "eval": {
+        "num_gt_images": 15,
+        "num_registered": 15,
+        "num_points": 2733,
+        "auc5": 0.8964814000076575,
+        "auc10": 0.9482407000038288,
+        "median_pair_error_deg": 0.19836620787643866,
+        "median_center_error_m": 0.03145932161464349,
+        "mean_center_error_m": 0.04413136798184434
+      }
+    },
+    "office": {
+      "run": {
+        "num_images": 26,
+        "num_registered": 26,
+        "num_points": 3623,
+        "mean_reproj_error_px": 0.378651,
+        "mean_track_length": 2.9114,
+        "num_pairs_input": 167,
+        "num_pairs_verified": 142,
+        "num_tracks": 3843,
+        "init_pair": [
+          0,
+          24
+        ],
+        "num_local_ba": 0,
+        "num_global_ba": 4,
+        "num_completed_obs": 62,
+        "num_merged_points": 0,
+        "focal_search_factor": 0,
+        "seconds_focal_search": 0,
+        "seconds_verify": 0.163791,
+        "seconds_tracks": 0.00650289,
+        "seconds_init": 7.088e-06,
+        "seconds_register": 9e-07,
+        "seconds_triangulate": 0.0328794,
+        "seconds_local_ba": 0,
+        "seconds_global_ba": 0.506258,
+        "seconds_filter": 0.00780219,
+        "seconds_mapper": 0.730561,
+        "seconds_frontend": 0,
+        "frontend": {
+          "num_images": 26,
+          "mean_keypoints": 1353.3461538461538,
+          "num_pairs_kept": 167,
+          "num_pairs_total": 293,
+          "num_pairs_matched": 293,
+          "num_pairs_exhaustive": 325,
+          "extract_seconds": 9.31171202097903,
+          "match_seconds": 0.7299425190140028,
+          "pair_selection_seconds": 0.24642278099781834,
+          "matcher": "blas",
+          "extractor": "pycolmap",
+          "pair_selection": "coarse",
+          "reused_from": "final_colmap_sift"
+        },
+        "init_stats": {
+          "num_images": 26,
+          "input_size": [
+            350,
+            518
+          ],
+          "load_seconds": 5.497715819999939,
+          "inference_seconds": 2.653825506999965,
+          "peak_memory_gb": 6.286542892456055,
+          "gpu": "Tesla V100-PCIE-16GB",
+          "model_load_seconds": 41.28183248100004
+        },
+        "wall_seconds": 0.8288936080061831,
+        "returncode": 0
+      },
+      "eval": {
+        "num_gt_images": 26,
+        "num_registered": 26,
+        "num_points": 3623,
+        "auc5": 0.8359485281186771,
+        "auc10": 0.9082526711341552,
+        "median_pair_error_deg": 0.3509596401127941,
+        "median_center_error_m": 0.0023326775334164135,
+        "mean_center_error_m": 0.003967034584585706
+      }
+    },
+    "pipes": {
+      "run": {
+        "num_images": 14,
+        "num_registered": 14,
+        "num_points": 3252,
+        "mean_reproj_error_px": 0.30401,
+        "mean_track_length": 2.53752,
+        "num_pairs_input": 73,
+        "num_pairs_verified": 44,
+        "num_tracks": 3311,
+        "init_pair": [
+          0,
+          4
+        ],
+        "num_local_ba": 0,
+        "num_global_ba": 4,
+        "num_completed_obs": 148,
+        "num_merged_points": 0,
+        "focal_search_factor": 0,
+        "seconds_focal_search": 0,
+        "seconds_verify": 0.13681,
+        "seconds_tracks": 0.00483161,
+        "seconds_init": 3.71e-06,
+        "seconds_register": 5.35e-07,
+        "seconds_triangulate": 0.0178351,
+        "seconds_local_ba": 0,
+        "seconds_global_ba": 0.386642,
+        "seconds_filter": 0.00474959,
+        "seconds_mapper": 0.560739,
+        "seconds_frontend": 0,
+        "frontend": {
+          "num_images": 14,
+          "mean_keypoints": 2991.6428571428573,
+          "num_pairs_kept": 73,
+          "num_pairs_total": 91,
+          "num_pairs_matched": 91,
+          "num_pairs_exhaustive": 91,
+          "extract_seconds": 5.372407977003604,
+          "match_seconds": 0.9092219790036324,
+          "pair_selection_seconds": 5.2843999583274126e-05,
+          "matcher": "blas",
+          "extractor": "pycolmap",
+          "pair_selection": "coarse",
+          "reused_from": "final_colmap_sift"
+        },
+        "init_stats": {
+          "num_images": 14,
+          "input_size": [
+            350,
+            518
+          ],
+          "load_seconds": 2.790134479000244,
+          "inference_seconds": 1.11495738099984,
+          "peak_memory_gb": 5.866988658905029,
+          "gpu": "Tesla V100-PCIE-16GB",
+          "model_load_seconds": 41.28183248100004
+        },
+        "wall_seconds": 0.6521225530013908,
+        "returncode": 0
+      },
+      "eval": {
+        "num_gt_images": 14,
+        "num_registered": 14,
+        "num_points": 3252,
+        "auc5": 0.9652463354091786,
+        "auc10": 0.9826231677045894,
+        "median_pair_error_deg": 0.1217013736647567,
+        "median_center_error_m": 0.0018716669704543028,
+        "mean_center_error_m": 0.0027795561807590755
+      }
+    },
+    "playground": {
+      "run": {
+        "num_images": 38,
+        "num_registered": 38,
+        "num_points": 25444,
+        "mean_reproj_error_px": 0.2868,
+        "mean_track_length": 2.91291,
+        "num_pairs_input": 403,
+        "num_pairs_verified": 283,
+        "num_tracks": 36079,
+        "init_pair": [
+          0,
+          26
+        ],
+        "num_local_ba": 0,
+        "num_global_ba": 4,
+        "num_completed_obs": 482,
+        "num_merged_points": 0,
+        "focal_search_factor": 0,
+        "seconds_focal_search": 0,
+        "seconds_verify": 1.71217,
+        "seconds_tracks": 0.0748004,
+        "seconds_init": 1.6658e-05,
+        "seconds_register": 1.313e-06,
+        "seconds_triangulate": 0.969708,
+        "seconds_local_ba": 0,
+        "seconds_global_ba": 4.22172,
+        "seconds_filter": 0.0661908,
+        "seconds_mapper": 7.17351,
+        "seconds_frontend": 0,
+        "frontend": {
+          "num_images": 38,
+          "mean_keypoints": 11739.052631578947,
+          "num_pairs_kept": 403,
+          "num_pairs_total": 413,
+          "num_pairs_matched": 413,
+          "num_pairs_exhaustive": 703,
+          "extract_seconds": 17.54461115799495,
+          "match_seconds": 59.83701950800605,
+          "pair_selection_seconds": 0.710206117015332,
+          "matcher": "blas",
+          "extractor": "pycolmap",
+          "pair_selection": "coarse",
+          "reused_from": "final_colmap_sift"
+        },
+        "init_stats": {
+          "num_images": 38,
+          "input_size": [
+            350,
+            518
+          ],
+          "load_seconds": 9.211155961999793,
+          "inference_seconds": 4.8267650620000495,
+          "peak_memory_gb": 6.720264434814453,
+          "gpu": "Tesla V100-PCIE-16GB",
+          "model_load_seconds": 41.28183248100004
+        },
+        "wall_seconds": 8.090071396989515,
+        "returncode": 0
+      },
+      "eval": {
+        "num_gt_images": 38,
+        "num_registered": 38,
+        "num_points": 25444,
+        "auc5": 0.9826409277663153,
+        "auc10": 0.9913204638831576,
+        "median_pair_error_deg": 0.060512832674765135,
+        "median_center_error_m": 0.001278395295644503,
+        "mean_center_error_m": 0.0014369001012414526
+      }
+    },
+    "relief": {
+      "run": {
+        "num_images": 31,
+        "num_registered": 31,
+        "num_points": 25684,
+        "mean_reproj_error_px": 0.255371,
+        "mean_track_length": 4.26526,
+        "num_pairs_input": 338,
+        "num_pairs_verified": 280,
+        "num_tracks": 26993,
+        "init_pair": [
+          0,
+          9
+        ],
+        "num_local_ba": 0,
+        "num_global_ba": 4,
+        "num_completed_obs": 223,
+        "num_merged_points": 0,
+        "focal_search_factor": 0,
+        "seconds_focal_search": 0,
+        "seconds_verify": 0.851344,
+        "seconds_tracks": 0.0754819,
+        "seconds_init": 1.0449e-05,
+        "seconds_register": 1.096e-06,
+        "seconds_triangulate": 0.251749,
+        "seconds_local_ba": 0,
+        "seconds_global_ba": 7.57403,
+        "seconds_filter": 0.125055,
+        "seconds_mapper": 9.04376,
+        "seconds_frontend": 0,
+        "frontend": {
+          "num_images": 31,
+          "mean_keypoints": 6559.258064516129,
+          "num_pairs_kept": 338,
+          "num_pairs_total": 363,
+          "num_pairs_matched": 363,
+          "num_pairs_exhaustive": 465,
+          "extract_seconds": 11.601209118001861,
+          "match_seconds": 15.764173742994899,
+          "pair_selection_seconds": 0.4706343529978767,
+          "matcher": "blas",
+          "extractor": "pycolmap",
+          "pair_selection": "coarse",
+          "reused_from": "final_colmap_sift"
+        },
+        "init_stats": {
+          "num_images": 31,
+          "input_size": [
+            350,
+            518
+          ],
+          "load_seconds": 6.601588067000193,
+          "inference_seconds": 3.4855780799998684,
+          "peak_memory_gb": 6.475761890411377,
+          "gpu": "Tesla V100-PCIE-16GB",
+          "model_load_seconds": 41.28183248100004
+        },
+        "wall_seconds": 9.519142142002238,
+        "returncode": 0
+      },
+      "eval": {
+        "num_gt_images": 31,
+        "num_registered": 31,
+        "num_points": 25684,
+        "auc5": 0.9861134655139022,
+        "auc10": 0.993056732756951,
+        "median_pair_error_deg": 0.05143092295718222,
+        "median_center_error_m": 0.001265980160711764,
+        "mean_center_error_m": 0.0014170359713907724
+      }
+    },
+    "relief_2": {
+      "run": {
+        "num_images": 31,
+        "num_registered": 31,
+        "num_points": 18551,
+        "mean_reproj_error_px": 0.253252,
+        "mean_track_length": 3.46634,
+        "num_pairs_input": 306,
+        "num_pairs_verified": 264,
+        "num_tracks": 20152,
+        "init_pair": [
+          0,
+          10
+        ],
+        "num_local_ba": 0,
+        "num_global_ba": 4,
+        "num_completed_obs": 496,
+        "num_merged_points": 0,
+        "focal_search_factor": 0,
+        "seconds_focal_search": 0,
+        "seconds_verify": 0.797344,
+        "seconds_tracks": 0.0424001,
+        "seconds_init": 1.0284e-05,
+        "seconds_register": 1.143e-06,
+        "seconds_triangulate": 0.225776,
+        "seconds_local_ba": 0,
+        "seconds_global_ba": 5.04451,
+        "seconds_filter": 0.058376,
+        "seconds_mapper": 6.25791,
+        "seconds_frontend": 0,
+        "frontend": {
+          "num_images": 31,
+          "mean_keypoints": 4732.1612903225805,
+          "num_pairs_kept": 306,
+          "num_pairs_total": 346,
+          "num_pairs_matched": 346,
+          "num_pairs_exhaustive": 465,
+          "extract_seconds": 11.162430641008541,
+          "match_seconds": 7.611854882998159,
+          "pair_selection_seconds": 0.4686032469908241,
+          "matcher": "blas",
+          "extractor": "pycolmap",
+          "pair_selection": "coarse",
+          "reused_from": "final_colmap_sift"
+        },
+        "init_stats": {
+          "num_images": 31,
+          "input_size": [
+            350,
+            518
+          ],
+          "load_seconds": 6.620929357000023,
+          "inference_seconds": 3.482560411999657,
+          "peak_memory_gb": 6.475761890411377,
+          "gpu": "Tesla V100-PCIE-16GB",
+          "model_load_seconds": 41.28183248100004
+        },
+        "wall_seconds": 6.605679098982364,
+        "returncode": 0
+      },
+      "eval": {
+        "num_gt_images": 31,
+        "num_registered": 31,
+        "num_points": 18551,
+        "auc5": 0.9868612579987817,
+        "auc10": 0.9934306289993909,
+        "median_pair_error_deg": 0.05595712119585134,
+        "median_center_error_m": 0.0012108971830068975,
+        "mean_center_error_m": 0.0012531806321117833
+      }
+    },
+    "terrace": {
+      "run": {
+        "num_images": 23,
+        "num_registered": 23,
+        "num_points": 13506,
+        "mean_reproj_error_px": 0.301696,
+        "mean_track_length": 2.89997,
+        "num_pairs_input": 191,
+        "num_pairs_verified": 118,
+        "num_tracks": 14836,
+        "init_pair": [
+          0,
+          22
+        ],
+        "num_local_ba": 0,
+        "num_global_ba": 4,
+        "num_completed_obs": 83,
+        "num_merged_points": 0,
+        "focal_search_factor": 0,
+        "seconds_focal_search": 0,
+        "seconds_verify": 0.639814,
+        "seconds_tracks": 0.0268411,
+        "seconds_init": 7.904e-06,
+        "seconds_register": 8.58e-07,
+        "seconds_triangulate": 0.136549,
+        "seconds_local_ba": 0,
+        "seconds_global_ba": 1.99234,
+        "seconds_filter": 0.0311875,
+        "seconds_mapper": 2.88768,
+        "seconds_frontend": 0,
+        "frontend": {
+          "num_images": 23,
+          "mean_keypoints": 7669.478260869565,
+          "num_pairs_kept": 191,
+          "num_pairs_total": 240,
+          "num_pairs_matched": 240,
+          "num_pairs_exhaustive": 253,
+          "extract_seconds": 9.65626687600161,
+          "match_seconds": 14.163802175025921,
+          "pair_selection_seconds": 0.25756597000872716,
+          "matcher": "blas",
+          "extractor": "pycolmap",
+          "pair_selection": "coarse",
+          "reused_from": "final_colmap_sift"
+        },
+        "init_stats": {
+          "num_images": 23,
+          "input_size": [
+            350,
+            518
+          ],
+          "load_seconds": 4.949004570999932,
+          "inference_seconds": 2.202117041999827,
+          "peak_memory_gb": 6.184820652008057,
+          "gpu": "Tesla V100-PCIE-16GB",
+          "model_load_seconds": 41.28183248100004
+        },
+        "wall_seconds": 3.252095403004205,
+        "returncode": 0
+      },
+      "eval": {
+        "num_gt_images": 23,
+        "num_registered": 23,
+        "num_points": 13506,
+        "auc5": 0.9809639889847063,
+        "auc10": 0.990481994492353,
+        "median_pair_error_deg": 0.07483956657806064,
+        "median_center_error_m": 0.002615169645059159,
+        "mean_center_error_m": 0.003109586165142243
+      }
+    },
+    "terrains": {
+      "run": {
+        "num_images": 42,
+        "num_registered": 42,
+        "num_points": 20616,
+        "mean_reproj_error_px": 0.258774,
+        "mean_track_length": 2.86011,
+        "num_pairs_input": 366,
+        "num_pairs_verified": 277,
+        "num_tracks": 21315,
+        "init_pair": [
+          0,
+          17
+        ],
+        "num_local_ba": 0,
+        "num_global_ba": 4,
+        "num_completed_obs": 2067,
+        "num_merged_points": 0,
+        "focal_search_factor": 0,
+        "seconds_focal_search": 0,
+        "seconds_verify": 0.592573,
+        "seconds_tracks": 0.0405874,
+        "seconds_init": 1.5052e-05,
+        "seconds_register": 1.371e-06,
+        "seconds_triangulate": 0.159388,
+        "seconds_local_ba": 0,
+        "seconds_global_ba": 3.7246,
+        "seconds_filter": 0.0458203,
+        "seconds_mapper": 4.64621,
+        "seconds_frontend": 0,
+        "frontend": {
+          "num_images": 42,
+          "mean_keypoints": 5353.809523809524,
+          "num_pairs_kept": 366,
+          "num_pairs_total": 476,
+          "num_pairs_matched": 476,
+          "num_pairs_exhaustive": 861,
+          "extract_seconds": 16.2821165699861,
+          "match_seconds": 13.588336951012025,
+          "pair_selection_seconds": 0.8457050450087991,
+          "matcher": "blas",
+          "extractor": "pycolmap",
+          "pair_selection": "coarse",
+          "reused_from": "final_colmap_sift"
+        },
+        "init_stats": {
+          "num_images": 42,
+          "input_size": [
+            350,
+            518
+          ],
+          "load_seconds": 8.660196400000132,
+          "inference_seconds": 5.723264824000125,
+          "peak_memory_gb": 6.871283054351807,
+          "gpu": "Tesla V100-PCIE-16GB",
+          "model_load_seconds": 41.28183248100004
+        },
+        "wall_seconds": 5.1306205750152,
+        "returncode": 0
+      },
+      "eval": {
+        "num_gt_images": 42,
+        "num_registered": 42,
+        "num_points": 20616,
+        "auc5": 0.971289637541512,
+        "auc10": 0.9856448187707562,
+        "median_pair_error_deg": 0.09653162382482738,
+        "median_center_error_m": 0.001355290122020346,
+        "mean_center_error_m": 0.0018140500146404041
+      }
+    }
+  },
+  "config": {
+    "reuse": "final_colmap_sift",
+    "mapper": [
+      "--opt",
+      "hybrid_rounds=3",
+      "--opt",
+      "hybrid_round_iterations=15",
+      "--opt",
+      "final_refinements=1",
+      "--opt",
+      "ba_cauchy=1",
+      "--opt",
+      "tri_min_angle_deg=1.0",
+      "--opt",
+      "ransac_msac=1",
+      "--opt",
+      "ransac_lo=1",
+      "--opt",
+      "complete_tracks=1",
+      "--opt",
+      "local_ba_iterations=10"
+    ],
+    "note": "COLMAP's SIFT + retrieval top-20 + \u03c0\u00b3 init + fast hybrid with the best mapper",
+    "init": "pi3_poses"
+  },
+  "meta": {
+    "host": "gl3356.arc-ts.umich.edu",
+    "threads": 8,
+    "commit": "68f29ac",
+    "slurm_job": "975871",
+    "cpus": "8"
+  }
+}
