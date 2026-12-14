@@ -59,6 +59,41 @@ def unrotate(kp: np.ndarray, rot: int, w: int, h: int) -> np.ndarray:
     return np.stack([y, h - 1 - x], 1)
 
 
+def image_rolls(n: int, edges: list[tuple[int, int, int, int]]) -> list[int]:
+    """Roll r (multiples of 90 degrees) per image from pairwise relations: an edge
+    (i, j, weight, k) says image j turned by k matches image i, i.e. r_j - r_i = k (mod 4).
+    Edges are taken strongest first (maximum spanning forest); the first image of each
+    connected component gets r = 0."""
+    parent = list(range(n))
+    adj: list[list[tuple[int, int]]] = [[] for _ in range(n)]
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i, j, _, k in sorted(edges, key=lambda e: -e[2]):
+        ri, rj = find(i), find(j)
+        if ri != rj:
+            parent[ri] = rj
+            adj[i].append((j, k))
+            adj[j].append((i, -k))
+    roll = [-1] * n
+    for s in range(n):
+        if roll[s] >= 0:
+            continue
+        roll[s] = 0
+        stack = [s]
+        while stack:
+            x = stack.pop()
+            for y, k in adj[x]:
+                if roll[y] < 0:
+                    roll[y] = (roll[x] + k) % 4
+                    stack.append(y)
+    return roll
+
+
 def _match(matcher, f0: dict, f1: dict) -> np.ndarray:
     r = matcher({"image0": f0, "image1": f1})
     return r["matches"][0].cpu().numpy().astype(np.uint32)
@@ -85,7 +120,8 @@ def _image_features(name: str, img: np.ndarray, sx: float, sy: float, scale: flo
 
 
 def run(image_dir: Path, out: Path, calibration: Path | None, max_size: int, num_keypoints: int,
-        min_matches: int, rotations: bool = False, rotation_trigger: int = 200) -> dict:
+        min_matches: int, rotations: bool = False, rotation_trigger: int = 200,
+        rotation_min_matches: int = 100) -> dict:
     import torch
     from lightglue import ALIKED, LightGlue
 
@@ -131,9 +167,7 @@ def run(image_dir: Path, out: Path, calibration: Path | None, max_size: int, num
     # image j: the upright set, or (test-time rotation) the set extracted from j rotated
     # by 90/180/270 degrees when that gives clearly more matches. Image j's keypoint list
     # is its upright set followed by the rotated sets in the order they are first used.
-    used = [[0] for _ in names]
-    pairs = []
-    num_rotated = 0
+    candidates = []  # (i, j, matches, rotation of j)
     for i, j in itertools.combinations(range(len(names)), 2):
         with torch.no_grad():
             m = _match(matcher, lg_inputs[i][0], lg_inputs[j][0])
@@ -141,16 +175,30 @@ def run(image_dir: Path, out: Path, calibration: Path | None, max_size: int, num
             if rotations and len(m) < rotation_trigger:
                 for rot in (1, 2, 3):
                     mr = _match(matcher, lg_inputs[i][0], lg_inputs[j][rot])
-                    if len(mr) >= max(2 * len(m), 3 * min_matches):
+                    if len(mr) >= max(2 * len(m), rotation_min_matches):
                         m, best = mr, rot
+        if len(m) >= min_matches:
+            candidates.append((i, j, m, best))
+    num_dropped = 0
+    if rotations:
+        # Repetitive structure (a grid of windows) also matches a rotated view. Give every
+        # image one roll from a maximum spanning forest of the strongest pairs, and drop
+        # pairs whose rotation contradicts the rolls of their two images.
+        roll = image_rolls(len(names), [(i, j, len(m), k) for i, j, m, k in candidates])
+        kept = [c for c in candidates if (roll[c[1]] - roll[c[0]]) % 4 == c[3]]
+        num_dropped = len(candidates) - len(kept)
+        candidates = kept
+    used = [[0] for _ in names]
+    pairs = []
+    num_rotated = 0
+    for i, j, m, best in candidates:
         if best:
             num_rotated += 1
             if best not in used[j]:
                 used[j].append(best)
             m = m.copy()
             m[:, 1] += sum(len(lg_kp[j][r]) for r in used[j][:used[j].index(best)])
-        if len(m) >= min_matches:
-            pairs.append((i, j, m))
+        pairs.append((i, j, m))
     feats = [_image_features(n, *images[k], np.concatenate([lg_kp[k][r] for r in used[k]]),
                              calib.get(n), group.get(n, k), paths[n])
              for k, n in enumerate(names)]
@@ -169,6 +217,7 @@ def run(image_dir: Path, out: Path, calibration: Path | None, max_size: int, num
         "match_seconds": t2 - t1,
         "matcher": "aliked+lightglue" + ("+rot" if rotations else ""),
         "num_rotated_pairs": num_rotated,
+        "num_pairs_dropped_by_roll": num_dropped,
         "gpu": torch.cuda.get_device_name(),
     }
 
