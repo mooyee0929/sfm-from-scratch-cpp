@@ -344,6 +344,7 @@ void Mapper::run_ba(const std::vector<int>& variable_images, const std::vector<i
   }
 
   std::unordered_map<int, std::pair<double, int>> focal_sum;
+  std::unordered_map<int, std::pair<double, double>> dist_sum;  // camera -> (sum k1, sum k2)
   for (size_t c = 0; c < p.poses.size(); ++c) {
     const int idx = cam_image[c];
     if (!variable.count(idx)) continue;
@@ -352,17 +353,28 @@ void Mapper::run_ba(const std::vector<int>& variable_images, const std::vector<i
       auto& fs = focal_sum[image(idx).camera_id];
       fs.first += p.intrinsics[c].f;
       fs.second += 1;
+      auto& ds = dist_sum[image(idx).camera_id];
+      ds.first += p.intrinsics[c].k1;
+      ds.second += p.intrinsics[c].k2;
     }
   }
   if (refine) {
     // Images sharing a camera model get the mean of their refined focal.
     for (const auto& [cid, fs] : focal_sum) rec_.cameras.at(cid).K.f = fs.first / fs.second;
-    for (size_t c = 0; c < p.poses.size(); ++c) {
-      const int idx = cam_image[c];
-      if (!variable.count(idx)) continue;
-      Intrinsics& Kc = rec_.cameras.at(image(idx).camera_id).K;
-      Kc.k1 = p.intrinsics[c].k1;
-      Kc.k2 = p.intrinsics[c].k2;
+    if (opts_.mean_distortion) {
+      for (const auto& [cid, ds] : dist_sum) {
+        Intrinsics& Kc = rec_.cameras.at(cid).K;
+        Kc.k1 = ds.first / focal_sum[cid].second;
+        Kc.k2 = ds.second / focal_sum[cid].second;
+      }
+    } else {
+      for (size_t c = 0; c < p.poses.size(); ++c) {
+        const int idx = cam_image[c];
+        if (!variable.count(idx)) continue;
+        Intrinsics& Kc = rec_.cameras.at(image(idx).camera_id).K;
+        Kc.k1 = p.intrinsics[c].k1;
+        Kc.k2 = p.intrinsics[c].k2;
+      }
     }
   }
   for (size_t j = 0; j < used_points.size(); ++j) rec_.points.at(used_points[j]).X = p.points[j];
@@ -680,6 +692,11 @@ void Mapper::final_refinement() {
     const size_t after = rec_.num_observations();
     const double change = before ? std::abs(static_cast<double>(after) - before) / before : 1.0;
     if (opts_.final_change_ratio > 0 && r >= 1 && change < opts_.final_change_ratio) break;
+  }
+  if (opts_.final_shared_ba && opts_.refine_intrinsics) {
+    opts_.refine_intrinsics = false;
+    global_ba(opts_.global_ba_iterations);
+    opts_.refine_intrinsics = true;
   }
 }
 

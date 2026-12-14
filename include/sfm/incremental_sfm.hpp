@@ -38,6 +38,12 @@ struct IncrementalOptions {
   bool refine_intrinsics = false;       // refine f and k1 (and k2 if refine_k2) in global BA
   bool refine_k2 = false;
   int refine_intrinsics_min_images = 5; // ...once this many images are registered
+  // Every image refines its own copy of the intrinsics in BA. Images sharing a camera then get
+  // the mean focal; with mean_distortion also the mean k1/k2 (default: the last image's).
+  bool mean_distortion = false;
+  // With refine_intrinsics: end with one global BA that holds the shared intrinsics fixed, so
+  // poses and points fit the one camera model that is written out.
+  bool final_shared_ba = false;
   // Unknown focal (focal_prior <= 0): search f = factor * max(w, h) over a log grid
   // for the value that maximizes 5-point inliers on the best-matched pairs.
   bool focal_search = true;

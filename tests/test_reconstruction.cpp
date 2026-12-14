@@ -191,3 +191,32 @@ TEST_CASE("unknown focal length: grid search + BA refinement recover it", "[sfm]
   INFO("refined focal " << f_est);
   CHECK(std::abs(f_est - f_true) < 0.01 * f_true);
 }
+
+TEST_CASE("shared intrinsics: mean distortion + final BA with the shared camera fit the written model",
+          "[sfm]") {
+  SyntheticOptions o;
+  o.num_cameras = 10;
+  o.num_points = 1500;
+  o.arc = 1.6;
+  o.pixel_noise = 0.5;
+  o.seed = 123;
+  const SyntheticScene s = make_synthetic_scene(o);
+  FeatureDatabase db = make_database(s, 0.1, 3);
+  for (auto& im : db.images) im.focal_prior = 0.9 * s.cameras[0].K.f;  // EXIF-like prior, 10% off
+  IncrementalOptions opts;
+  opts.verbose = false;
+  opts.refine_intrinsics = true;
+  opts.mean_distortion = true;
+  opts.final_shared_ba = true;
+  IncrementalStats st;
+  const Reconstruction rec = incremental_sfm(db, opts, &st);
+  REQUIRE(st.num_registered == o.num_cameras);
+  REQUIRE(rec.cameras.size() == 1);
+  const Intrinsics& K = rec.cameras.begin()->second.K;
+  INFO("f " << K.f << " k1 " << K.k1 << " reprojection " << st.mean_reproj_error);
+  CHECK(std::abs(K.f - s.cameras[0].K.f) < 0.01 * s.cameras[0].K.f);
+  CHECK(std::abs(K.k1) < 0.01);  // the synthetic cameras have no distortion
+  // The reported error is measured with the one written camera; with 0.5 px noise it must
+  // stay near the noise level.
+  CHECK(st.mean_reproj_error < 0.8);
+}

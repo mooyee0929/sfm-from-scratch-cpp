@@ -1,0 +1,273 @@
+{
+  "scenes": {
+    "courtyard": {
+      "default": {
+        "num_gt_images": 38,
+        "num_registered": 38,
+        "num_points": 40941,
+        "auc5": 0.9024075328280761,
+        "auc10": 0.9513146565169434,
+        "median_pair_error_deg": 0.3552449823643497,
+        "median_center_error_m": 0.03219329138775793,
+        "mean_center_error_m": 0.035265578902972404,
+        "max_rel_focal_error": 0.0015290043584325979,
+        "mean_rel_focal_error": 0.0010569661829889665,
+        "num_cameras": 4,
+        "mean_reproj_error_px": 0.996283
+      },
+      "final_shared_ba": {
+        "num_gt_images": 38,
+        "num_registered": 38,
+        "num_points": 41016,
+        "auc5": 0.8834293791208019,
+        "auc10": 0.9417146895604009,
+        "median_pair_error_deg": 0.3918482029898491,
+        "median_center_error_m": 0.042653501018884925,
+        "mean_center_error_m": 0.04185197996113915,
+        "max_rel_focal_error": 0.0015290043584325979,
+        "mean_rel_focal_error": 0.0010569661829889665,
+        "num_cameras": 4,
+        "mean_reproj_error_px": 0.204886
+      },
+      "mean_distortion+final_shared_ba": {
+        "num_gt_images": 38,
+        "num_registered": 38,
+        "num_points": 41024,
+        "auc5": 0.8844132777392364,
+        "auc10": 0.9422066388696184,
+        "median_pair_error_deg": 0.34661894215781774,
+        "median_center_error_m": 0.03632352871632041,
+        "mean_center_error_m": 0.04254377924140519,
+        "max_rel_focal_error": 0.001844622315171081,
+        "mean_rel_focal_error": 0.0011220070345863318,
+        "num_cameras": 4,
+        "mean_reproj_error_px": 0.198059
+      }
+    },
+    "meadow": {
+      "default": {
+        "num_gt_images": 15,
+        "num_registered": 9,
+        "num_points": 957,
+        "auc5": 0.15859248264291775,
+        "auc10": 0.21688936469236228,
+        "median_pair_error_deg": Infinity,
+        "median_center_error_m": 1.0077353056769227,
+        "mean_center_error_m": 1.0274639599752684,
+        "max_rel_focal_error": 0.010781787216117668,
+        "mean_rel_focal_error": 0.010781787216117668,
+        "num_cameras": 1,
+        "mean_reproj_error_px": 1.51803
+      },
+      "final_shared_ba": {
+        "num_gt_images": 15,
+        "num_registered": 9,
+        "num_points": 1125,
+        "auc5": 0.19605297237494126,
+        "auc10": 0.2432472112915886,
+        "median_pair_error_deg": Infinity,
+        "median_center_error_m": 0.8550184773453446,
+        "mean_center_error_m": 0.93506960870532,
+        "max_rel_focal_error": 0.010781787216117668,
+        "mean_rel_focal_error": 0.010781787216117668,
+        "num_cameras": 1,
+        "mean_reproj_error_px": 0.358761
+      },
+      "mean_distortion+final_shared_ba": {
+        "num_gt_images": 15,
+        "num_registered": 7,
+        "num_points": 540,
+        "auc5": 0.00763876979318445,
+        "auc10": 0.013832211048958746,
+        "median_pair_error_deg": Infinity,
+        "median_center_error_m": 3.529127879975413,
+        "mean_center_error_m": 3.2779874646149003,
+        "max_rel_focal_error": 0.15285038214067934,
+        "mean_rel_focal_error": 0.15285038214067934,
+        "num_cameras": 1,
+        "mean_reproj_error_px": 1.16716
+      }
+    },
+    "office": {
+      "default": {
+        "num_gt_images": 26,
+        "num_registered": 26,
+        "num_points": 3058,
+        "auc5": 0.3995888487957079,
+        "auc10": 0.5217348131805842,
+        "median_pair_error_deg": 3.372874249420323,
+        "median_center_error_m": 0.06205982406508502,
+        "mean_center_error_m": 0.0941413308248263,
+        "max_rel_focal_error": 0.008266149435322641,
+        "mean_rel_focal_error": 0.008266149435322641,
+        "num_cameras": 1,
+        "mean_reproj_error_px": 1.6941
+      },
+      "final_shared_ba": {
+        "num_gt_images": 26,
+        "num_registered": 26,
+        "num_points": 3227,
+        "auc5": 0.498071658093301,
+        "auc10": 0.5961075513825953,
+        "median_pair_error_deg": 1.7170413134680003,
+        "median_center_error_m": 0.047560008917174365,
+        "mean_center_error_m": 0.08189714323680129,
+        "max_rel_focal_error": 0.008266149435322641,
+        "mean_rel_focal_error": 0.008266149435322641,
+        "num_cameras": 1,
+        "mean_reproj_error_px": 0.366653
+      },
+      "mean_distortion+final_shared_ba": {
+        "num_gt_images": 26,
+        "num_registered": 21,
+        "num_points": 549,
+        "auc5": 0.04939144191444035,
+        "auc10": 0.10355422621277481,
+        "median_pair_error_deg": 46.541085072693356,
+        "median_center_error_m": 0.15338797727578637,
+        "mean_center_error_m": 0.18694259968014787,
+        "max_rel_focal_error": 0.019217321408744787,
+        "mean_rel_focal_error": 0.019217321408744787,
+        "num_cameras": 1,
+        "mean_reproj_error_px": 0.972664
+      }
+    },
+    "pipes": {
+      "default": {
+        "num_gt_images": 14,
+        "num_registered": 11,
+        "num_points": 2632,
+        "auc5": 0.5158537670317414,
+        "auc10": 0.5601246857136728,
+        "median_pair_error_deg": 1.1530219596334934,
+        "median_center_error_m": 0.005211792033051845,
+        "mean_center_error_m": 0.010303761213449527,
+        "max_rel_focal_error": 0.002163235527834033,
+        "mean_rel_focal_error": 0.002163235527834033,
+        "num_cameras": 1,
+        "mean_reproj_error_px": 0.657854
+      },
+      "final_shared_ba": {
+        "num_gt_images": 14,
+        "num_registered": 11,
+        "num_points": 2634,
+        "auc5": 0.5076445805979584,
+        "auc10": 0.5556439473724702,
+        "median_pair_error_deg": 1.3706931502411874,
+        "median_center_error_m": 0.007297955622482309,
+        "mean_center_error_m": 0.011679016387978412,
+        "max_rel_focal_error": 0.002163235527834033,
+        "mean_rel_focal_error": 0.002163235527834033,
+        "num_cameras": 1,
+        "mean_reproj_error_px": 0.323334
+      },
+      "mean_distortion+final_shared_ba": {
+        "num_gt_images": 14,
+        "num_registered": 11,
+        "num_points": 2534,
+        "auc5": 0.3866589016947223,
+        "auc10": 0.44058219810010846,
+        "median_pair_error_deg": 15.000987261780848,
+        "median_center_error_m": 0.07562388947345507,
+        "mean_center_error_m": 0.10468902953633533,
+        "max_rel_focal_error": 0.015243970508670827,
+        "mean_rel_focal_error": 0.015243970508670827,
+        "num_cameras": 1,
+        "mean_reproj_error_px": 0.401442
+      }
+    },
+    "relief": {
+      "default": {
+        "num_gt_images": 31,
+        "num_registered": 31,
+        "num_points": 24290,
+        "auc5": 0.8793911571528314,
+        "auc10": 0.9395123204995217,
+        "median_pair_error_deg": 0.466888640891516,
+        "median_center_error_m": 0.011248209067716501,
+        "mean_center_error_m": 0.011698637957553834,
+        "max_rel_focal_error": 0.001062189132301704,
+        "mean_rel_focal_error": 0.001062189132301704,
+        "num_cameras": 1,
+        "mean_reproj_error_px": 0.948165
+      },
+      "final_shared_ba": {
+        "num_gt_images": 31,
+        "num_registered": 31,
+        "num_points": 24311,
+        "auc5": 0.905107946996775,
+        "auc10": 0.9525539734983874,
+        "median_pair_error_deg": 0.3649608268160954,
+        "median_center_error_m": 0.007695204801575886,
+        "mean_center_error_m": 0.007615522555111353,
+        "max_rel_focal_error": 0.001062189132301704,
+        "mean_rel_focal_error": 0.001062189132301704,
+        "num_cameras": 1,
+        "mean_reproj_error_px": 0.264107
+      },
+      "mean_distortion+final_shared_ba": {
+        "num_gt_images": 31,
+        "num_registered": 31,
+        "num_points": 24306,
+        "auc5": 0.9034583353268173,
+        "auc10": 0.9517291676634085,
+        "median_pair_error_deg": 0.376246986487145,
+        "median_center_error_m": 0.007356430447247917,
+        "mean_center_error_m": 0.008146532907133389,
+        "max_rel_focal_error": 0.00044069001019885406,
+        "mean_rel_focal_error": 0.00044069001019885406,
+        "num_cameras": 1,
+        "mean_reproj_error_px": 0.261543
+      }
+    },
+    "terrace": {
+      "default": {
+        "num_gt_images": 23,
+        "num_registered": 23,
+        "num_points": 12003,
+        "auc5": 0.8931533364481758,
+        "auc10": 0.9465766682240879,
+        "median_pair_error_deg": 0.5150140854444074,
+        "median_center_error_m": 0.017044636834302667,
+        "mean_center_error_m": 0.019168593684910043,
+        "max_rel_focal_error": 0.004363833879918719,
+        "mean_rel_focal_error": 0.003127334244728293,
+        "num_cameras": 4,
+        "mean_reproj_error_px": 1.06205
+      },
+      "final_shared_ba": {
+        "num_gt_images": 23,
+        "num_registered": 23,
+        "num_points": 12009,
+        "auc5": 0.9155757385851958,
+        "auc10": 0.957787869292598,
+        "median_pair_error_deg": 0.39329502976468356,
+        "median_center_error_m": 0.013408254292519586,
+        "mean_center_error_m": 0.014493743772804966,
+        "max_rel_focal_error": 0.004363833879918719,
+        "mean_rel_focal_error": 0.003127334244728293,
+        "num_cameras": 4,
+        "mean_reproj_error_px": 0.294026
+      },
+      "mean_distortion+final_shared_ba": {
+        "num_gt_images": 23,
+        "num_registered": 23,
+        "num_points": 12010,
+        "auc5": 0.8942452146313051,
+        "auc10": 0.9471226073156525,
+        "median_pair_error_deg": 0.5061337739598978,
+        "median_center_error_m": 0.01986606778228126,
+        "mean_center_error_m": 0.021648340728939,
+        "max_rel_focal_error": 0.006578294966369541,
+        "mean_rel_focal_error": 0.004929901855283526,
+        "num_cameras": 4,
+        "mean_reproj_error_px": 0.299791
+      }
+    }
+  },
+  "mean_auc5": {
+    "default": 0.6248311874832417,
+    "final_shared_ba": 0.6509803792948289,
+    "mean_distortion+final_shared_ba": 0.5209676568499509
+  }
+}

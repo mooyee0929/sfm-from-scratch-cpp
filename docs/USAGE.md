@@ -52,6 +52,9 @@ build/sfm map out/pipes/features.bin -o out/pipes_cauchy \
 #   complete_tracks, merge_tracks track completion / merging after each BA
 #   tri_min_angle_deg, local_ba_images, local_ba_iterations, global_ba_growth, ...
 #   final_refinements, final_change_ratio, hybrid_rounds, hybrid_round_iterations
+#   mean_distortion, final_shared_ba   with --refine-intrinsics: shared camera gets the mean k1/k2,
+#                                      then one last global BA with that camera fixed (phone demo)
+#   refine_k2                          also refine k2
 # Front-end flags are passed through to python -m sfm_py.frontend:
 build/sfm reconstruct data/eth3d/pipes/images -o out/pipes_retrieval \
     --calibration data/eth3d/pipes/dslr_calibration_undistorted \
@@ -62,6 +65,20 @@ build/sfm reconstruct data/eth3d/pipes/images -o out/pipes_retrieval \
 # Hybrid: start from feed-forward poses (a COLMAP text model, e.g. from π³) and refine:
 python scripts/feedforward_poses.py --data data/eth3d --work work --scenes pipes   # GPU
 build/sfm map out/pipes/features.bin -o out/pipes_hybrid --init-poses work/pipes/pi3_poses
+# ...or for a folder of uncalibrated photos:
+python scripts/feedforward_poses.py --images my_photos --out work/phone/pi3_poses
+```
+
+Phone demo (README, "Phone demo"): downscaled copies with only the camera EXIF tags,
+our fast pipeline with and without the shared-intrinsics options, COLMAP, the hybrid, their
+agreement, and the undistorted scene for 3DGS:
+
+```bash
+python scripts/phone_demo.py prepare data/phone/scene1 data/phone/scene1_1600
+sbatch slurm/phone_demo.sbatch          # CPU: ours + COLMAP
+sbatch slurm/phone_demo_gpu.sbatch      # GPU: π³, hybrid, compare.json, gs_scene/ (images, images_2, sparse/0)
+python scripts/render_gif.py WORK/ours_fast -o assets/phone_light.webp --theme light --auto-up \
+    --trajectory --zoom 1.5 --frustum 0.05 --point-size 2
 ```
 
 The model directory can be used directly as the `sparse/0` folder of a 3DGS
@@ -174,7 +191,11 @@ The attribution configurations `colmap_feats*` need
   inner loop and no nonlinear polish of E/F.
 * BA has no shared-intrinsics parameter block: with `--refine-intrinsics` every
   image refines its own copy, and images that share a camera model then get the
-  mean focal length (and the last refined k1/k2).
+  mean focal length (and the last refined k1/k2). On the phone scene this left
+  k1 = 0.098 (COLMAP: 0.009) and a 1.39 px reprojection error. The opt-in
+  `mean_distortion` + `final_shared_ba` average k1/k2 too and finish with a BA that
+  holds the shared camera fixed: k1 = 0.013 and 0.49 px. They are off by default,
+  so the ETH3D numbers are unchanged; they were not re-run on uncalibrated ETH3D.
 * The BAL comparison runs Ceres through COLMAP's bundle adjuster (autodiff
   cost functors, quaternion manifold), not through Ceres' own BAL example.
   Both are single-threaded.

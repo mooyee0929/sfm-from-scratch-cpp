@@ -79,6 +79,9 @@ bool set_option(IncrementalOptions* o, const std::string& name, const std::strin
       {"final_change_ratio", &o->final_change_ratio},
       {"hybrid_rounds", nullptr, &o->hybrid_rounds},
       {"hybrid_round_iterations", nullptr, &o->hybrid_round_iterations},
+      {"mean_distortion", nullptr, nullptr, &o->mean_distortion},
+      {"final_shared_ba", nullptr, nullptr, &o->final_shared_ba},
+      {"refine_k2", nullptr, nullptr, &o->refine_k2},
   };
   for (const Field& f : fields) {
     if (name != f.name) continue;
