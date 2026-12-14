@@ -56,7 +56,11 @@ class PairScorer:
         if len(m) >= 8:
             p0 = f0["keypoints"][0].cpu().numpy()[m[:, 0]].astype(np.float64)
             p1 = f1["keypoints"][0].cpu().numpy()[m[:, 1]].astype(np.float64)
-            F, mask = cv2.findFundamentalMat(p0, p1, cv2.USAC_MAGSAC, RANSAC_PX, 0.999, 10000)
+            try:
+                F, mask = cv2.findFundamentalMat(p0, p1, cv2.USAC_MAGSAC, RANSAC_PX, 0.999, 10000)
+            except cv2.error:
+                # degenerate match set (e.g. all points near-collinear): MAGSAC finds no model
+                F, mask = None, None
             n = int(mask.sum()) if F is not None and mask is not None else 0
         self.cache[key] = n
         return n
