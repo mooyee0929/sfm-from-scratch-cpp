@@ -211,3 +211,125 @@ All of it ran on the cse595f26_class account (`sacct`):
 | 979551 (π³ prep) | gpu | 1 GPU + 4 CPU | 3:36 |
 
 That totals ≈ 10.6 CPU-h and 0.06 GPU-h. No other account was used.
+
+---
+
+## Round 2 / Amendment B (pre-registered before any round-2 run)
+
+Status: **pre-registered**. This section was committed before any round-2 job ran. Round-2 results are appended below it, and the rules here are not edited afterwards. Round 1's protocol, results and verdict above stay as they are.
+
+### Why a round 2
+
+Round 1 was INCONCLUSIVE. It found three weaknesses:
+- **W1, disconnected models.** terrains scored 0.384 against 0.972 for ORACLE, because the model stayed split in 3 track components for rounds 0–9.
+- **W2, wall-clock.** IGPS at 20% took 909 s against 609 s for exhaustive, because every round re-maps from the π³ poses.
+- **W3, noise.** The mapper is not monotone in the pair set (±0.02 per scene).
+
+Round 2 tests whether fixing W1 and W2 makes IGPS viable.
+
+**Disclosure: diagnostics that informed the design.** These checks used only saved round-1 models and cached matches. No mapper was run.
+- On terrains, 28 cross-component pairs share ≥ 50 points in the EXH model ("true bridges").
+- Ranked by π³ overlap o_ij among the 576 cross-component pairs of the round-0 components, the best true bridge is 24th, then 29th and 34th. The strongest bridge, (8, 27) with 294 shared points, has o_ij = 0.
+- Ranked by the coarse retrieval score, the true bridges are 1st, 2nd, 3rd, 5th and 7th.
+- So the requested FF-overlap bridge score is the primary arm, and a retrieval-scored bridge arm is run only as a labelled exploratory arm. It is not used in the decision.
+
+### Changes
+
+**(a) Connectivity-aware selection.**
+- **Components.** The camera graph links two cameras when they observe a common 3D point of the current model. Its components are those of round 1's `camera_components`. Unregistered cameras, and registered cameras with no shared point ("unconstrained", which get the round-1 prior covariance), are singleton components.
+- **Reservation.** If there is more than one component, r = ⌈k/3⌉ of the round's k-pair batch is reserved for bridging pairs.
+- **Bridging picks.**
+  - The components other than the largest (largest by size, ties broken by smallest camera index) take turns.
+  - On its turn, a component adds its highest-scoring unselected pair with exactly one camera in it. Only scores > 0 count, and ties are broken by pair index.
+  - Turns continue until r pairs are picked or no candidates are left. Unused reserved slots go back to the greedy step.
+- **Bridge score.**
+  - IGPS2: the π³ overlap o_ij, i.e. FFO's score.
+  - ORACLE2: the pair's number of cached raw matches.
+  - IGPS2R (exploratory): the coarse retrieval score. Its coarse-matching cost is charged for every pair whose score was looked up.
+- **Greedy step.** The bridging pairs are folded into Σ first, with the same Woodbury update as round 1. The remaining k − r pairs are then chosen greedily by gain exactly as in round 1.
+- With a single component, selection is identical to round 1.
+- The Fiedler-value alternative is not used. With λ₂ = 0 on a disconnected graph, its first-order gain for a bridging edge reduces to the predicted edge weight, which is a monotone function of o_ij and the axis angle. So it would rank the same pairs as the overlap score.
+
+**(b) Warm-started mapping.** New `sfm map` options are `--warm-start DIR`, `--verified-cache FILE` and `--save-verified FILE` (`MapExtras` in `include/sfm/incremental_sfm.hpp`).
+- **Round 0** is the round-1 cold run: the hybrid schedule from the π³ poses. It also saves the verification of every pair.
+- **Every later round reuses the previous round's verification.** A pair is verified once, the first time it is matched, and its inliers, or its failure, are kept.
+- **Warm round.** If every new pair of the batch lies inside one component of the previous model, the mapper starts from the previous model:
+  - cameras with ≥ `pnp_min_inliers` observations, and the two gauge cameras, keep their pose;
+  - the previous 3D points are re-attached to the rebuilt tracks: each point goes to the track that holds most of its observations;
+  - new tracks are triangulated at the final 4 px gate, then track completion runs;
+  - one global BA runs from that state;
+  - the other cameras (weakly supported or not registered before) go through PnP registration with local BA;
+  - a final refinement runs.
+  - Both global BAs are capped at `warm_ba_iterations` = 15 LM iterations, against 15 + 15 + 50 + 50 for the cold schedule. Gauge and all other options are those of `hybrid_best`.
+- **Re-anchoring round.** If a new pair links two different components, including singletons, a 4 px gate from the old relative placement would reject the bridging tracks. That round therefore runs the round-1 hybrid schedule with the shrinking 64 → 4 px gate, with two differences:
+  - it is initialised from the current State poses (BA poses for constrained cameras, aligned π³ poses for the others), not from the raw π³ poses;
+  - it uses the verification cache.
+
+**(c) Noise.**
+- Primary arms: IGPS2 and ORACLE2 are repeated with mapper seeds 1 and 2, up to 20% of the pairs. `--opt seed=s` shifts all RANSAC seeds.
+- Baselines: RET, FFO (at 10% and 20%) and EXH are repeated with seeds 1 and 2.
+- Seed 0 is round 1's seed, so seed-0 RET/FFO/EXH are round 1's runs.
+
+Everything else is as in round 1:
+- data, features, budgets and metric;
+- the start tree, the batch-size rule and the truncation to budget levels;
+- the predicted and oracle Fisher blocks, the covariance (including the 1960235 fix) and the outlier flag;
+- ρ̃ at round 0, which is identical in both rounds because round 0 is unchanged.
+
+### Arms
+
+| arm | gain | bridging (a) | mapping (b) | role |
+|---|---|---|---|---|
+| IGPS2 | predicted (π³) | o_ij | warm / re-anchor | **primary, decides** |
+| ORACLE2 | real matches | raw match count | warm / re-anchor | upper bound, K1′ |
+| IGPS2B | predicted | o_ij | cold (round 1) | ablation: (a) only |
+| IGPS2W | predicted | off | warm / re-anchor | ablation: (b) only |
+| IGPS2R | predicted | retrieval score (charged) | warm / re-anchor | exploratory, not in the decision |
+| EXH2 | – | – | cold, all pairs | re-times EXH in the same job for W |
+
+RET, FFO, EXH and the round-1 IGPS / ORACLE numbers are round 1's seed-0 runs.
+
+### Round-2 decision rule
+
+Notation:
+- A_X(f) is the mean AUC@5 over the 13 scenes, as in round 1.
+- BL(f) = max(A_RET(f), A_FFO(f)), using round 1's values.
+- A_IGPS,r1(0.20) = 0.890 (summary.json: `table["IGPS@0.2"]`).
+
+**KILL** if any of these holds:
+- K1 as in round 1;
+- K1′ with ORACLE2 in place of ORACLE;
+- K2 and K3 with IGPS2 in place of IGPS;
+- **K4, the fixes do not move the 20% mean:** A_IGPS2(0.20) − A_IGPS,r1(0.20) < +0.02.
+
+**GO** only if all of these hold. They are round 1's GO criteria, unchanged, with IGPS2 in place of IGPS, plus W:
+- No kill condition holds.
+- A_IGPS2(f) − BL(f) ≥ 0.01 at f = 0.10 or f = 0.20.
+- At that f, IGPS2 ≥ BL per scene on ≥ 8 of 13 scenes.
+- A_IGPS2(0.20) ≥ A_EXH − 0.005.
+- ρ̃ ≥ 0.5.
+- **W, wall-clock:** IGPS2's total time at 20% is below exhaustive's.
+  - IGPS2's time is matching (cached per-pair rate × pairs) + all mapper runs up to the budget + selection (π³ overlap + closed-loop selection), as in round 1.
+  - Exhaustive's time is the matching of all pairs + the EXH2 mapper run, timed in the same job.
+
+If all accuracy criteria hold but W fails, the verdict is INCONCLUSIVE. **INCONCLUSIVE** otherwise.
+
+**Robustness.** The rule is applied twice:
+1. to the seed-0 runs (primary, comparable to round 1);
+2. to the per-scene means over seeds 0, 1 and 2 of IGPS2, ORACLE2, RET, FFO and EXH. K4 still compares against round 1's single run; ρ̃ and W are unchanged.
+
+The reported verdict is the less favourable of the two, in the order KILL < INCONCLUSIVE < GO.
+
+**What follows:**
+- KILL ends IGPS as the method of the paper; the next method or topic is chosen.
+- GO moves IGPS to a full study.
+- INCONCLUSIVE goes back to the user with the evidence.
+
+As in round 1, a bug that forces a re-run is logged as a deviation below; the rule does not change.
+
+Implementation and tests:
+- `scripts/igps/igps.py`: `closed_loop2`, `bridge_pairs`, `component_labels`, `greedy_batch(forced=...)`, `run_mapper(warm=, cache=, ...)`;
+- `src/incremental_sfm.cpp`: `Mapper::warm_start` and the verification cache;
+- `python/tests/test_igps_round2.py`: bridging, forced greedy, the quaternion writer, and the mapper on a synthetic scene (verification cache, warm start accuracy, PnP registration of an image missing from the previous model);
+- the job is `slurm/igps/run_r2.sbatch`;
+- the analysis is `python scripts/igps/analyze.py --round 2`, which writes `results/igps/summary_r2.{json,md}` and `igps_curve_r2.png`.
