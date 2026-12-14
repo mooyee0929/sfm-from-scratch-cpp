@@ -251,7 +251,7 @@ python scripts/render_gif.py out/model -o model.gif                      # rotat
 
 You need CMake ≥ 3.18, a C++17 compiler and Eigen 3.4; Catch2 is fetched by CMake. The Python side needs numpy, opencv-python-headless, pillow and pybind11.
 
-GitHub Actions builds and tests on Ubuntu and macOS. Details are in [docs/USAGE.md](docs/USAGE.md): the Python bindings, Docker, and how to reproduce every number (`make data && make bench`).
+GitHub Actions builds and tests on Ubuntu and macOS, and builds the Docker image, which runs the same tests. Details are in [docs/USAGE.md](docs/USAGE.md): the Python bindings, Docker, and how to reproduce every number (`make data && make bench`).
 
 To regenerate the figures in this README, run `python scripts/make_readme_figures.py`, which makes the charts and the photo grid. The rotating GIFs come from `scripts/render_gif.py work/eth3d/<scene>/ours`.
 
@@ -267,7 +267,7 @@ To regenerate the figures in this README, run `python scripts/make_readme_figure
   - All timings come from one node type, and the totals add GPU time to CPU time.
 - **Scope:** no loop closure, no dense MVS and no feature extractor of our own (by design).
 - **Uncalibrated mode:** it is much weaker than the calibrated one on meadow, office and pipes.
-- **Docker:** the Dockerfile has not been built yet, because the development cluster has no Docker.
+- **Docker:** the image is built and tested only on GitHub Actions (x86-64, `.github/workflows/docker.yml`); the development cluster has no Docker.
 - **Demo:** a phone-captured demo scene is coming soon.
 
 ## Data and credits
