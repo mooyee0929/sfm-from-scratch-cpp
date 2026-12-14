@@ -1,0 +1,54 @@
+# Build the Dockerfile on a clean machine (the development cluster has no Docker) and run a
+# smoke test inside the image. The image build itself compiles everything and runs the full
+# C++ and Python test suites (`make build test`), so a green build means they passed.
+name: docker
+
+on:
+  push:
+    branches: [main, "dev/**"]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - CMakeLists.txt
+      - Makefile
+      - pyproject.toml
+      - "requirements*.txt"
+      - .github/workflows/docker.yml
+  workflow_dispatch:
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Free runner disk
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/lib/android \
+            "$AGENT_TOOLSDIRECTORY"
+          sudo docker image prune --all --force
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      # The docker driver builds straight into the local image store (no push, no second copy).
+      - uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: sfm-from-scratch:ci
+
+      - name: Smoke test
+        run: |
+          docker images sfm-from-scratch:ci
+          # CLI is installed and prints its usage (exit code 1 without arguments).
+          docker run --rm sfm-from-scratch:ci sh -c 'sfm 2>&1 | tee /dev/stderr | grep -q "sfm reconstruct"'
+          # Python bindings import from the image's interpreter.
+          docker run --rm sfm-from-scratch:ci python -c "import sfm_py, sfm_py._sfm as m; print('bindings ok:', m.__file__)"
+          # C++ unit tests again, from the build tree kept in the image.
+          docker run --rm -w /opt/sfm/build sfm-from-scratch:ci ctest --output-on-failure -j4

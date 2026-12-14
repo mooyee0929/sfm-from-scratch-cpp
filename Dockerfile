@@ -16,7 +16,8 @@ COPY . .
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir numpy opencv-python-headless pillow pytest scipy pybind11
 ENV PATH=/opt/venv/bin:$PATH \
-    SFM_PYTHON=/opt/venv/bin/python
+    SFM_PYTHON=/opt/venv/bin/python \
+    PYTHONPATH=/opt/sfm/python
 RUN make build test JOBS=4 PYTHON=/opt/venv/bin/python \
     && cmake --install build --prefix /usr/local
 
