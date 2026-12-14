@@ -89,3 +89,12 @@ Fixed before running (no tuning on the evaluation sets):
 - If the smoke test shows that TTA does not fit the 8 V100-h budget, TTA is run only on ETH3D
   (`synth` draw 0, `clean`, `native`), and K1/K2/Δ use those set-conditions. This choice is
   made from timing only.
+
+### Amendment A (before any real-data run, 2026-12-13 22:30)
+
+A synthetic unit test of the solver (`pilot/scripts/test_sync.py`: 12 photos, 3 turned, 30%
+pairs missing, 8% pairs with a strong wrong turn) recovered only 172/200 sets with raw
+inlier-margin weights. Changed before touching any image: edge weight = log(1 + best − second
+best inliers), and the rounded spectral solution is refined by coordinate ascent on the
+weighted number of satisfied edges. The test then recovers 199/200 with either gauge. No
+other rule changed.
