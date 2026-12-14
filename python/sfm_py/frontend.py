@@ -26,7 +26,7 @@ import itertools
 import struct
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -119,6 +119,10 @@ def extract(path: Path, name: str, max_size: int, num_features: int,
         focal = (focal_px if focal_px > 0 else exif_focal_px(path, w0, h0)) * scale
         cx, cy = w / 2.0, h / 2.0
     return ImageFeatures(name, w, h, focal, cx, cy, group, xy, colors.astype(np.uint8), desc, responses)
+
+
+def _extract_job(args: tuple) -> ImageFeatures:
+    return extract(*args)
 
 
 _tls = threading.local()
@@ -311,12 +315,13 @@ def run(image_dir: Path, out: Path, calibration: Path | None, max_size: int, num
                 size = im.size
             key = (size, round(exif_focal_px(rel[n], 1, 1), 4))
             group_by_name[n] = keys.setdefault(key, len(keys))
-    with ThreadPoolExecutor(threads) as pool:
-        feats = list(pool.map(
-            lambda n: extract(rel[n], n, max_size, num_features, calib_by_name.get(n),
-                              group_by_name.get(n, names.index(n)), focal_px, contrast_threshold,
-                              extractor),
-            names))
+    jobs = [(rel[n], n, max_size, num_features, calib_by_name.get(n), group_by_name.get(n, names.index(n)),
+             focal_px, contrast_threshold, extractor) for n in names]
+    # OpenCV releases the GIL, so threads suffice; pycolmap's SIFT does not, so it runs in
+    # worker processes (one single-threaded extractor each).
+    pool_type = ProcessPoolExecutor if extractor == "pycolmap" else ThreadPoolExecutor
+    with pool_type(threads) as pool:
+        feats = list(pool.map(_extract_job, jobs))
     t1 = time.perf_counter()
 
     match_fn = MATCHERS[matcher]

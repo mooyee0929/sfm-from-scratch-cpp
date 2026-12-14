@@ -127,7 +127,6 @@ for _name, _fe, _note in [
     CONFIGS[_name] = dict(frontend=_fe, mapper=[], note=_note)
 add_config("sift_pycolmap_angular_best", "sift_pycolmap_angular", BEST,
            "COLMAP's SIFT + angular ratio test, best mapper")
-
 # The full BEST combination scored below Cauchy alone, so smaller combinations are run too.
 CAUCHY_FAST = opts("ba_cauchy=1", "local_ba_iterations=10")
 HYBRID_FAST = opts("hybrid_rounds=3", "hybrid_round_iterations=15", "final_refinements=1")
@@ -139,6 +138,13 @@ add_config("hybrid_cauchy", "blas", HYBRID_FAST + opts("ba_cauchy=1"), "fast hyb
 add_config("final", "coarse20", CAUCHY_FAST, "retrieval top-20 pairs + Cauchy + 10 local BA iterations")
 add_config("hybrid_final", "coarse20", HYBRID_FAST + opts("ba_cauchy=1"),
            "retrieval top-20 pairs + π³ init + fast hybrid with Cauchy", init="pi3_poses")
+# Accurate end-to-end candidates: COLMAP's SIFT (worker processes) + retrieval + mapper options.
+CONFIGS["final_colmap_sift"] = dict(
+    frontend=["--matcher", "blas", "--extractor", "pycolmap", "--pair-selection", "coarse", "--coarse-k", "20"],
+    mapper=CAUCHY_FAST, note="COLMAP's SIFT + retrieval top-20 + Cauchy + 10 local BA iterations")
+add_config("final_colmap_sift_best", "final_colmap_sift", BEST, "COLMAP's SIFT + retrieval top-20 + best mapper")
+add_config("hybrid_colmap_sift", "final_colmap_sift", HYBRID_FAST + BEST,
+           "COLMAP's SIFT + retrieval top-20 + π³ init + fast hybrid with the best mapper", init="pi3_poses")
 
 
 def git_commit() -> str:
