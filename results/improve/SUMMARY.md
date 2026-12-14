@@ -18,8 +18,8 @@ Sums over the 13 ETH3D high-res training scenes, 8 CPU threads (Xeon Gold 6254);
 | COLMAP's SIFT + retrieval + all options | 0.930 | 0.952 | 0.950 | 448/454 | 186 | 464 | – | 423 | 1080 | 8 CPU threads |
 | hybrid on COLMAP's SIFT + retrieval | 0.957 | 0.962 | 0.977 | 454/454 | 186 | 464 | 206 | 125 | 988 | 8 CPU threads + V100 (π³) |
 | ALIKED+LightGlue, upright only | 0.745 | 0.765 | 0.764 | 417/454 | 239 | 731 | – | 597 | 1586 | 8 CPU threads + V100 (features) |
-| ALIKED+LightGlue + test-time rotation | 0.900 | 0.933 | 0.920 | 454/454 | 350 | 1545 | – | 748 | 2663 | 8 CPU threads + V100 (features) |
-| ALIKED+LightGlue rot. + best mapper | 0.900 | 0.934 | 0.918 | 454/454 | 350 | 1545 | – | 885 | 2800 | 8 CPU threads + V100 (features) |
+| ALIKED+LightGlue + test-time rotation | 0.893 | 0.926 | 0.914 | 454/454 | 351 | 1537 | – | 674 | 2581 | 8 CPU threads + V100 (features) |
+| ALIKED+LightGlue rot. + best mapper | 0.897 | 0.930 | 0.916 | 454/454 | 351 | 1537 | – | 914 | 2821 | 8 CPU threads + V100 (features) |
 | our mapper on COLMAP features | 0.946 | 0.947 | 0.964 | 449/454 | 0 | 0 | – | 472 | 481 | 8 CPU threads |
 | best mapper on COLMAP features | 0.951 | 0.952 | 0.966 | 449/454 | 0 | 0 | – | 541 | 550 | 8 CPU threads |
 | COLMAP 4 | 0.952 | 0.952 | 0.967 | 449/454 | 322 | 307 | – | 436 | 1065 | 8 CPU threads |

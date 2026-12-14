@@ -93,7 +93,7 @@ The tables therefore give the 13-scene mean and also the mean over the other 12 
 - **Speed and accuracy.** The fast pipeline is 7.9× faster than the merged one and 1.5× faster than COLMAP. The accurate pipeline equals COLMAP's accuracy outside meadow, in the same time.
 - **The hybrid is the most accurate on every measure.** On meadow, all incremental pipelines, COLMAP's included, register 14 or 15 of 15 images depending on the run.
 
-<p align="center"><img src="assets/improve_speed_accuracy.png" alt="End-to-end time vs mean AUC@5 over 13 ETH3D scenes: the merged pipeline at 94 minutes, the BLAS matcher and fast pipeline at 12 to 15 minutes, the accurate pipeline next to COLMAP at 17 to 18 minutes, the hybrids above COLMAP's range at 15 to 17 minutes, ALIKED+LightGlue at 44 minutes, log time axis" width="760"></p>
+<p align="center"><img src="assets/improve_speed_accuracy.png" alt="End-to-end time vs mean AUC@5 over 13 ETH3D scenes: the merged pipeline at 94 minutes, the BLAS matcher and fast pipeline at 12 to 15 minutes, the accurate pipeline next to COLMAP at 17 to 18 minutes, the hybrids above COLMAP's range at 15 to 17 minutes, ALIKED+LightGlue at 43 minutes, log time axis" width="760"></p>
 
 ### 1. Speed: where the time went, and what changed
 
@@ -170,7 +170,7 @@ ALIKED keypoints with LightGlue matching ([`python/sfm_py/learned.py`](python/sf
 |---|---:|---:|---:|---:|
 | SIFT (OpenCV) + our matcher | 0.930 | 448/454 | – (CPU, 544 s) | 14.8 min |
 | ALIKED + LightGlue, upright images only | 0.745 | 417/454 | 970 s | 26.4 min |
-| ALIKED + LightGlue, test-time rotation | *pending* | *pending* | *pending* | *pending* |
+| ALIKED + LightGlue, test-time rotation | 0.893 | **454/454** | 1888 s | 43.0 min |
 
 **The first result (0.745) was a property of the model, not a setup bug.** Against the ground-truth geometry, 97% of its matches are within 4 px, so coordinates and intrinsics are right. The failures come from rotation.
 - ETH3D has images shot with the camera turned 90–180°, and ALIKED and LightGlue are not rotation invariant. On `relief`, 13 images are sideways or upside down. Between them and the upright images ALIKED+LightGlue find 59 correct matches in total, against 51,000 for SIFT.
@@ -179,11 +179,13 @@ ALIKED keypoints with LightGlue matching ([`python/sfm_py/learned.py`](python/sf
 **Test-time rotation** (`--rotations`) fixes this:
 - Every image is also described at 90°, 180° and 270°. A pair with few upright matches is matched again against the other image's rotated versions.
 - The rotated result must clearly win.
-- Each image then gets one roll from the strongest pairs, and pairs that contradict it are dropped. Repetitive structure, such as facade's grid of windows, otherwise also matches a rotated view.
+- Each image then gets one roll from the strongest pairs, and pairs that contradict it are dropped.
 
-With rotation, relief goes from 0.17 to 0.98 and playground from 0.02 to 0.96.
+With rotation, relief goes from 0.17 to 0.98 and playground from 0.02 to 0.96, and every image of every scene is registered. The 13-scene mean rises to 0.893, still below SIFT's 0.930.
 
-**Where ALIKED is still behind SIFT, and why.** Its keypoints are 2.5–3× less precisely located: the median epipolar error of correct matches is 0.27–0.30 px, against 0.10 px for SIFT. Its reprojection error after BA is twice SIFT's. That costs accuracy on the scenes where poses must be precise (courtyard, facade, meadow). It wins on electro and kicker, where SIFT's incremental reconstruction misses images. It is also slower end to end on a V100 than SIFT on 8 CPU threads, because LightGlue runs once per pair (upright only: 1.8×). Licences: ALIKED weights BSD-3-Clause; LightGlue and its ALIKED weights Apache-2.0.
+**Repetitive structure still defeats the learned pipeline.** On facade (8 images) and courtyard (3 images), some cameras end up 90° off. Their links to the rest are upright matches on the repeated grid of windows: a median of 117 per pair, of which only 16% are correct under the ground truth. LightGlue returns these plausible false matches in numbers that pass geometric verification, the rotation trigger and the roll check alike. Fixing this would take a rotation-invariant matcher, or trying all four rotations on every pair, which would roughly quadruple the GPU matching time.
+
+**Where ALIKED is still behind SIFT, and why.** Its keypoints are 2.5–3× less precisely located: the median epipolar error of correct matches is 0.27–0.30 px, against 0.10 px for SIFT. Its reprojection error after BA is twice SIFT's. That costs accuracy on the scenes where poses must be precise, most of all meadow (0.50 vs 0.76 for SIFT) and office. It wins on electro and kicker, where SIFT's incremental reconstruction misses images. With rotation it is also 2.9× slower end to end on a V100 than SIFT on 8 CPU threads (43.0 vs 14.8 min), because LightGlue runs once per pair and again for each rotation tried. Licences: ALIKED weights BSD-3-Clause; LightGlue and its ALIKED weights Apache-2.0.
 
 ### 5. Hybrid: feed-forward poses, refined by our bundle adjustment
 
