@@ -269,6 +269,62 @@ def reduced_camera_system(scene: Scene, poses: dict, X: np.ndarray, obs: np.ndar
     return 0.5 * (S + S.T), reg
 
 
+def camera_components(reg: list, obs: np.ndarray) -> tuple[list, list]:
+    """Connected components of the registered cameras, linked when they observe a common 3D point.
+
+    Returns (components with >= 2 cameras, as lists of camera indices sorted by size descending,
+    unconstrained cameras). A camera is unconstrained when no 3D point of the model links it to
+    another camera (in particular: registered but with zero observations); BA carries no
+    information on its pose."""
+    pos = {k: n for n, k in enumerate(reg)}
+    parent = list(range(len(reg)))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    first = {}
+    for k, p in zip(obs[:, 0].astype(int), obs[:, 1].astype(int)):
+        a = pos[k]
+        if p in first:
+            ra, rb = find(a), find(first[p])
+            if ra != rb:
+                parent[ra] = rb
+        else:
+            first[p] = a
+    groups = {}
+    for n in range(len(reg)):
+        groups.setdefault(find(n), []).append(reg[n])
+    comps = sorted((g for g in groups.values() if len(g) >= 2), key=lambda g: (-len(g), g[0]))
+    unc = sorted(g[0] for g in groups.values() if len(g) == 1)
+    return comps, unc
+
+
+EIG_FLOOR_REL = 1e-12
+
+
+def marginal_covariance(S: np.ndarray, comps_cols: list) -> np.ndarray:
+    """Σ = pinv(S) without the gauge modes, block-diagonal over the camera components.
+
+    S is the reduced camera system (6 columns per camera); comps_cols lists, per connected
+    component, the camera column positions in S. Cross-component blocks of S are exactly zero,
+    and every component has its own 7-DoF similarity gauge, so each component is inverted on its
+    own with its 7 smallest eigenmodes removed. Remaining eigenvalues are floored at
+    EIG_FLOOR_REL x the component's largest one (a damped inverse; it only acts on modes that are
+    numerically null, i.e. real non-gauge degeneracies, which then get a large but finite
+    variance instead of 1/0)."""
+    Sig = np.zeros_like(S)
+    for cols in comps_cols:
+        idx = np.concatenate([np.arange(6 * n, 6 * n + 6) for n in cols])
+        w, V = np.linalg.eigh(S[np.ix_(idx, idx)])
+        w, V = w[7:], V[:, 7:]
+        w = np.maximum(w, EIG_FLOOR_REL * w[-1])
+        Sig[np.ix_(idx, idx)] = (V / w) @ V.T
+    return Sig
+
+
 # ----------------------------------------------------------------------------- the IGPS state
 
 class State:
@@ -279,6 +335,15 @@ class State:
         self.scene = scene
         N = scene.N
         poses, X, obs = load_model(scene, model_dir)
+        # Cameras that no 3D point links to another camera carry no BA information (the mapper
+        # can keep such a camera registered at its π³-initialised pose with all its points
+        # filtered). They are treated like unregistered cameras: aligned π³ pose + prior σ.
+        comps, self.unconstrained = camera_components(sorted(poses), obs) if poses else ([], [])
+        if self.unconstrained:
+            for k in self.unconstrained:
+                poses.pop(k)
+            obs = obs[~np.isin(obs[:, 0].astype(int), self.unconstrained)]
+        self.num_components = len(comps)
         C_pi3 = np.array([-scene.pi3_R[k].T @ scene.pi3_t[k] for k in range(N)])
         if len(poses) >= 3:
             reg = sorted(poses)
@@ -306,13 +371,17 @@ class State:
         Sig = np.zeros((6 * N, 6 * N))
         prior = np.r_[np.full(3, PRIOR_ROT ** 2), np.full(3, (PRIOR_T_FRAC * self.radius) ** 2)]
         self.flagged = []
-        if len(poses) >= 2:
+        if comps:
             S, reg = reduced_camera_system(scene, poses, X, obs)
-            w, V = np.linalg.eigh(S)
-            keep = np.arange(len(w)) >= 7
-            Sr = (V[:, keep] / w[keep]) @ V[:, keep].T
+            col = {k: n for n, k in enumerate(reg)}
+            Sr = marginal_covariance(S, [[col[k] for k in g] for g in comps])
             idx = np.concatenate([np.arange(6 * k, 6 * k + 6) for k in reg])
             Sig[np.ix_(idx, idx)] = Sr
+            # A smaller component's placement relative to the largest one is not constrained by
+            # any match (it comes from the π³ initialisation only): add the unregistered prior.
+            for g in comps[1:]:
+                for k in g:
+                    Sig[6 * k:6 * k + 6, 6 * k:6 * k + 6] += np.diag(prior)
             sig_ba = np.array([math.sqrt(max(np.linalg.eigvalsh(Sig[6 * k:6 * k + 3, 6 * k:6 * k + 3]).max(), 0))
                                for k in range(N)])
             d = disc[self.registered]
@@ -565,7 +634,8 @@ def closed_loop(scene: Scene, kind: str, ov: np.ndarray, work: Path, res: dict, 
         st = State(scene, work / f"{kind}_r{rnd}", sel)
         cands = [p for p in scene.all_pairs if p not in sel]
         info = {"round": rnd, "num_pairs": len(sel), "flagged": st.flagged,
-                "num_registered": int(st.registered.sum())}
+                "num_registered": int(st.registered.sum()), "unconstrained": st.unconstrained,
+                "num_components": st.num_components}
         if kind == "IGPS" or rnd == 0:
             Dp, nhat, coef = st.predicted_blocks(cands, ov)
             info["inlier_regression"] = list(map(float, coef))

@@ -15,6 +15,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNS = ROOT / "results" / "igps" / "runs"
+PREP = Path("/scratch/cse584f26_class_root/cse584f26_class/fsyang/igps_pilot")
 FRACS = ["0.05", "0.1", "0.15", "0.2", "0.3", "0.5"]
 SEL = ["RET", "FFO", "IGPS", "ORACLE"]
 SCENES = ["courtyard", "delivery_area", "electro", "facade", "kicker", "meadow", "office", "pipes",
@@ -27,6 +28,11 @@ LABEL = {"RET": "retrieval top-k", "FFO": "FF overlap only", "IGPS": "IGPS (clos
 
 def load():
     return {s: json.loads((RUNS / f"{s}.json").read_text()) for s in SCENES if (RUNS / f"{s}.json").exists()}
+
+
+def _retrieval_seconds(scene: str) -> float:
+    p = PREP / scene / "retrieval.json"
+    return json.loads(p.read_text())["coarse_match_seconds"] if p.exists() else 0.0
 
 
 def mean(xs):
@@ -102,9 +108,17 @@ def main() -> None:
                     mapper += R[s][f"{sel}@{f}"]["mapper_seconds"] if f"{sel}@{f}" in R[s] else 0
                 else:
                     mapper += R[s][f"{sel}@{f}"]["mapper_seconds"] if f"{sel}@{f}" in R[s] else 0
-            wc[f"{sel}@{f}"] = {"matching_s": match, "mapper_s": mapper, "selection_s": sel_s}
+            # one-off scoring cost of the open-loop score each selector starts from (π³ inference
+            # itself is not counted: the hybrid mapper needs the π³ poses anyway)
+            if sel == "RET":
+                sel_s += sum(_retrieval_seconds(s) for s in scenes)
+            else:
+                sel_s += sum(R[s]["meta"].get("ff_overlap_seconds", 0.0) for s in scenes)
+            wc[f"{sel}@{f}"] = {"matching_s": match, "mapper_s": mapper, "selection_s": sel_s,
+                                "total_s": match + mapper + sel_s}
     wc["EXH"] = {"matching_s": sum(R[s]["meta"]["match_seconds_per_pair"] * R[s]["meta"]["P"] for s in scenes),
                  "mapper_s": sum(R[s]["EXH@1.0"]["mapper_seconds"] for s in scenes), "selection_s": 0.0}
+    wc["EXH"]["total_s"] = wc["EXH"]["matching_s"] + wc["EXH"]["mapper_s"]
 
     summary = {"verdict": verdict, "decision": d, "A_EXH": A["EXH"], "exh": exh, "BL": BL,
                "table": {f"{k[0]}@{k[1]}": v for k, v in tab.items()}, "pairs": pairs, "P": P,
@@ -130,6 +144,11 @@ def main() -> None:
                                     for f in ("0.1", "0.2"))
         L.append(f"| {s} | {R[s]['meta']['N']} | {cell('RET')} | {cell('FFO')} | {cell('IGPS')} | {cell('ORACLE')} "
                  f"| {get(s, 'EXH@1.0'):.3f} |")
+    L += ["", "Wall-clock, summed over scenes (s): matching (cached per-pair rate x pairs), mapper runs "
+          "(all rounds up to the budget for the closed loops), selection (scoring + closed-loop selection):", "",
+          "| selector@f | matching | mapper | selection | total |", "|---|---:|---:|---:|---:|"]
+    for k, v in wc.items():
+        L.append(f"| {k} | {v['matching_s']:.0f} | {v['mapper_s']:.0f} | {v['selection_s']:.0f} | {v['total_s']:.0f} |")
     (out / "summary.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
     print(json.dumps({k: summary[k] for k in ("verdict", "decision", "A_EXH", "BL", "wins", "spearman_gain_median",
