@@ -229,3 +229,55 @@ Even on 24-photo collections (`276` pairs per set), `z4map` achieves `90.0%` exa
 | `π³` | 0.468 / 0.801 | 0.636 / 0.866 | 0.658 / 0.866 | 0.694 / 0.788 | **0.695 / 0.866** | 0.699 / 0.866 | +0.059 [+0.012, +0.117] | **+0.036 [+0.006, +0.076]** |
 | `VGGT-Ω` | 0.698 / 0.843 | 0.703 / 0.894 | 0.770 / 0.894 | 0.787 / 0.833 | **0.789 / 0.894** | 0.798 / 0.894 | +0.086 [+0.031, +0.152] | +0.019 [-0.006, +0.056] |
 | `DA3-Large` | 0.197 / 0.437 | 0.415 / 0.824 | 0.423 / 0.824 | 0.452 / 0.318 | **0.455 / 0.824** | 0.458 / 0.824 | +0.040 [+0.010, +0.077] | **+0.032 [+0.006, +0.066]** |
+
+---
+
+## 7. Round 3: prior-work baselines and a held-out dataset (pre-registered 2026-12-14, before any Round-3 run)
+
+Purpose: the comparison the prior-art check (`docs/NOVELTY_CHECK.md`) says a paper needs, on a dataset never used to
+build or tune `z4map`. No part of `z4map` changes (edges `min_inliers=20, min_ratio=2.0`, `alpha=0.5`,
+`prior0=log 12`, check_orientation unary).
+
+### 7.1 Data
+- **Held-out test: Tanks and Temples** (training set as released with Gaussian Opacity Fields: Barn, Caterpillar,
+  Courthouse, Ignatius, Meetingroom, Truck; COLMAP `sparse/0` GT; `images/`, long side resized to 1024 as for the
+  other datasets). Upright from GT by `natural_roll`, same ambiguity rule. 3 sets of 12 per scene (`make_sets`),
+  18 sets. Conditions on every set: `clean`, `synth0`, `synth1` (3/12 turned), `synth50` (6/12 turned), same
+  seeding scheme (`crc32("tnt/<scene>/<set>/<cond>")`). 72 set-conditions.
+- **Development** (reported, not decisive): the Round-2 ETH3D and Mip-NeRF 360 sets, with every new baseline added.
+
+### 7.2 Baselines (all decided before seeing any T&T number)
+| name | what | source |
+|---|---|---|
+| `cls` | check_orientation ResNeXt-50, argmax | 2611.31478 |
+| `effv2` | deep-image-orientation-detection EfficientNetV2-S (HF `DuarteBarbosa/...`, `orientation_model_v2_0.9882.pth`), 384 px, argmax; class k = input is upright turned by k (checked on 14 upright photos x 4 turns before any T&T data: 45/56 correct, diagonal confusion) | 2611.31478 |
+| `cls+prior0`, `effv2+prior0` | the classifier with the same upright prior `log 12` as `z4map` | Round 2 |
+| `cls10` | IMC-2024 2nd place: apply the classifier, unless fewer than 10% of the set is predicted turned, then keep all as given | 2407.03172 |
+| `imc_mst` | IMC-2024 4th place pairwise max-match: per pair the turn with most MAGSAC inliers (pairs with ≥ 20), maximum spanning tree on best-inlier counts, the photo with the largest summed best-inliers in each component kept as given, turns propagated along the tree; other photos as given | 2407.03172 (set-level form) |
+| `mst+cls` | ablation: the same tree, gauge per component by summed classifier log-probability (tree instead of synchronisation) | ours |
+| `ffroll` | the feed-forward model's own cameras: `natural_roll` on the model's predicted w2c rotations of the photos as given (majority gauge), rounded to 90° | NOVELTY_CHECK item 7 |
+| `g3t` | G3T (HF `thatbrguy/g3t`, VGGT-1B fine-tune): per photo, gravity-to-camera rotation of the local camera head; up = g2c·(0, −1, 0) (gravity frame is y-down like OpenCV); rounded to 90° with the `natural_roll` rule | 2605.27372, as used in 2611.31478 |
+| `tta`, `tta_own` | Round 1 TTA by model confidence (T&T: all 4 models) | Round 1 |
+| `z4map[effv2]` | ablation: `z4map` with the EfficientNetV2-S unary | ours |
+
+GeoCalib roll is listed in NOVELTY_CHECK but is not run in this round: its package could not be installed in the
+environment. Steerers and a rotation-augmented fine-tune stay out of scope (discussion only).
+
+### 7.3 Models and metrics
+VGGT-1B, π³, VGGT-Ω, DA3-Large (fp16, as before). Primary AUC@10 (all 66 pairs, max of rotation and translation-
+direction error); AUC@30 (2611.31478's protocol) and AUC@5 reported. OA / FF / fix as in Section 2.
+
+### 7.4 Decision rule (T&T only, all 72 set-conditions pooled, per model)
+B(model) = the **best** of {`cls`, `effv2`, `cls+prior0`, `effv2+prior0`, `cls10`, `imc_mst`, `ffroll`, `g3t`,
+`tta`} by mean AUC@10 for that model, picked on T&T itself (this favours the baselines).
+Δ(model) = AUC@10(`z4map`) − AUC@10(B), paired bootstrap 95% CI over set-conditions (10,000, seed 0).
+
+- **GO** if mean Δ over the 4 models ≥ +0.01, CI lower bound > 0 for ≥ 2 of 4 models, no model with CI upper bound
+  < 0, and FF(`z4map`) on T&T ≤ 1%.
+- **KILL** if mean Δ < 0, or ≥ 2 models have CI upper bound < 0. (A prior-work method is at least as good; the paper
+  is not viable as a method paper.)
+- **INCONCLUSIVE** otherwise, and also if B(model) ≥ AUC@10(`oracle`) − 0.01 for all 4 models (no headroom: T&T cannot
+  separate methods), whatever Δ is.
+
+Reported, not decisive: the same Δ on ETH3D and Mip-NeRF 360 against the same baseline set; Δ per condition;
+AUC@30; `z4map[effv2]`; G3T and `ffroll` orientation accuracy.
