@@ -5,7 +5,7 @@
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=48G
-#SBATCH --time=05:00:00
+#SBATCH --time=04:00:00
 #SBATCH --output=/home/fsyang/pilots/z4sync/pilot/slurm/logs/%x-%j.out
 # Round 3 (PILOT.md section 7): prior-work baselines + held-out Tanks and Temples, 4 models.
 set -euo pipefail
