@@ -22,6 +22,8 @@ ETH3D_SCENES = ["courtyard", "delivery_area", "electro", "facade", "kicker", "me
 M360_SCENES = ["bicycle", "bonsai", "counter", "garden", "kitchen", "room", "stump"]
 TNT_ROOT = Path("/scratch/cse584f26_class_root/cse584f26_class/fsyang/tnt/TNT_GOF/TrainingSet")
 TNT_SCENES = ["Barn", "Caterpillar", "Courthouse", "Ignatius", "Meetingroom", "Truck"]
+DTU_ROOT = Path("/scratch/cse584f26_class_root/cse584f26_class/fsyang/dtu")  # HF mirror turandai/gaussian-surfels-dtu
+DTU_SCENES = [f"scan{i}" for i in (24, 37, 40, 55, 63, 65, 69, 83, 97, 105, 106, 110, 114, 118, 122)]
 
 RZ1 = np.array([[0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
 
@@ -49,11 +51,33 @@ def load_scene(dataset: str, name: str) -> Scene:
     elif dataset == "tnt":
         frames = colmap_bin.read_images_bin(TNT_ROOT / name / "sparse" / "0" / "images.bin")
         img_dir = TNT_ROOT / name / "images"
+    elif dataset == "dtu":
+        return _load_dtu(name)
     else:
         frames = colmap_bin.read_images_bin(M360_ROOT / name / "sparse" / "0" / "images.bin")
         img_dir = M360_ROOT / name / "images_4"
     sc = Scene(dataset, name, [f.name for f in frames], [img_dir / f.name for f in frames],
                np.stack([f.R for f in frames]), np.stack([f.t for f in frames]))
+    sc.upright, sc.up_margin = natural_roll(sc.R)
+    return sc
+
+
+def _load_dtu(name: str) -> Scene:
+    """DTU (IDR/NeuS release): image/<000000>.png and cameras.npz with world_mat_<i> = K [R|t]."""
+    import cv2
+
+    d = DTU_ROOT / name
+    cams = np.load(d / "cameras.npz")
+    names = sorted(p.name for p in (d / "image").glob("*.png"))
+    Rs, ts = [], []
+    for n in names:
+        K, R, C = cv2.decomposeProjectionMatrix(cams[f"world_mat_{int(Path(n).stem)}"][:3, :4])[:3]
+        D = np.diag(np.sign(np.diag(K)))
+        R = D @ R
+        assert np.linalg.det(R) > 0
+        C = C[:3, 0] / C[3, 0]
+        Rs.append(R), ts.append(-R @ C)
+    sc = Scene("dtu", name, names, [d / "image" / n for n in names], np.stack(Rs), np.stack(ts))
     sc.upright, sc.up_margin = natural_roll(sc.R)
     return sc
 

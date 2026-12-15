@@ -302,3 +302,25 @@ Reported (not decisive):
 
 Implication: on these benchmarks the problem is solved by the strongest feed-forward model's own pose output; Z4-Sync
 has no measurable headroom on held-out data. To be discussed with the user before any further round.
+
+## 9. DTU roll check (pre-registered 2026-12-15, before any DTU run of this pilot)
+
+Question: Round 3 found that VGGT-Ω's own predicted roll (`ffroll@vggtomega`) is exact on every photo of T&T, ETH3D and
+Mip-NeRF 360, so Z4-Sync has no headroom there. Those scenes have strong gravity cues (ground, walls, sky). Is the
+trivial baseline still exact where the cues are weak? DTU (table-top objects, close range) is the test; it is also one
+of the datasets of "Which Way Is Up?" (2611.31478). This is a go/no-go check on the whole Z4 line, not a method test.
+
+Setup: DTU, 15 scans of the IDR/NeuS release (`data.DTU_SCENES`, GT from `cameras.npz`; all photos are stored upright,
+none ambiguous), 3 sets of 12 per scan by `make_sets` (45 sets), the same 4 conditions and seeds rule as T&T
+(clean, synth0, synth1, synth50), the same classifier / graph methods as Round 3 (no G3T, no TTA), forwards with
+VGGT-Ω only (`ffroll` = its own roll from the forward on the input). Code: `run_r3.py prep_dtu` / `ff`,
+`scripts/eval_dtu_roll.py`, `slurm/z4_dtu.sbatch`. CA-Align (another project) also uses DTU as held-out data; nothing
+in it is chosen from this check.
+
+Decision (orientation accuracy OA over all photos of all 180 set-conditions):
+- OA(`ffroll@vggtomega`) ≥ 0.99 -> **STOP**: the trivial baseline still solves it; the Z4 line ends (recorded as a
+  negative result).
+- OA(`ffroll@vggtomega`) < 0.97 and OA(`z4map`) ≥ OA(`ffroll`) + 0.02 -> **ROUND-4 CANDIDATE**: weak-gravity scenes are
+  where Z4-Sync can matter; a Round 4 is pre-registered on other weak-gravity data (not DTU) before any run.
+- otherwise -> **LEAN-STOP**: discussed with the user.
+Reported: AUC@10 per method and condition for VGGT-Ω; OA / false flips / fix rate of every method.

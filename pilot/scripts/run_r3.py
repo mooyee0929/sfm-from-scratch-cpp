@@ -78,7 +78,7 @@ def tnt_conditions(sc, k, idx):
     up[amb] = 0
     conds = {"clean": up.tolist()}
     for cname, n_rot in TNT_CONDS.items():
-        rng = np.random.default_rng(zlib.crc32(f"tnt/{sc.name}/{k}/{cname}".encode()))
+        rng = np.random.default_rng(zlib.crc32(f"{sc.dataset}/{sc.name}/{k}/{cname}".encode()))
         extra = np.zeros(N_VIEWS, int)
         pick = rng.choice(N_VIEWS, n_rot, replace=False)
         extra[pick] = rng.integers(1, 4, n_rot)
@@ -86,11 +86,12 @@ def tnt_conditions(sc, k, idx):
     return up, amb, conds
 
 
-def prep_tnt(out: Path, clf, eff, scorer):
-    for scene in data.TNT_SCENES:
-        sc = data.load_scene("tnt", scene)
+def prep_tnt(out: Path, clf, eff, scorer, dataset: str = "tnt", scenes=None):
+    """Held-out sets (T&T; DTU for the PILOT.md section 9 check): same sets, conditions and methods."""
+    for scene in scenes or data.TNT_SCENES:
+        sc = data.load_scene(dataset, scene)
         for k, idx in enumerate(data.make_sets(len(sc.names), N_VIEWS, TNT_SETS)):
-            sid = f"tnt_{scene}_{k}"
+            sid = f"{dataset}_{scene}_{k}"
             fo = out / "sets" / f"{sid}.json"
             if fo.exists():
                 continue
@@ -99,7 +100,7 @@ def prep_tnt(out: Path, clf, eff, scorer):
             L, E = class_probs(clf, eff, base)
             scorer.set_images(base)
             up, amb, conds = tnt_conditions(sc, k, idx)
-            rec = {"id": sid, "dataset": "tnt", "scene": scene, "set": k, "names": [sc.names[i] for i in idx],
+            rec = {"id": sid, "dataset": dataset, "scene": scene, "set": k, "names": [sc.names[i] for i in idx],
                    "R": sc.R[idx].tolist(), "t": sc.t[idx].tolist(), "upright": up.tolist(),
                    "ambiguous": amb.tolist(), "conditions": {}}
             for cname, inp_l in conds.items():
@@ -140,6 +141,17 @@ def prep(args):
     prep_dev(args.in_r2, args.out, clf, eff)
     prep_tnt(args.out, clf, eff, PairScorer(dev))
     print("PREP_R3_DONE", flush=True)
+
+
+def prep_dtu(args):
+    from z4pilot.classifier import OrientationClassifier
+    from z4pilot.matcher import PairScorer
+
+    dev = torch.device(DEVICE)
+    (args.out / "sets").mkdir(parents=True, exist_ok=True)
+    clf, eff = OrientationClassifier(dev), baselines.EffV2Classifier(dev)
+    prep_tnt(args.out, clf, eff, PairScorer(dev), dataset="dtu", scenes=data.DTU_SCENES)
+    print("PREP_DTU_DONE", flush=True)
 
 
 def ff(args):
@@ -209,12 +221,12 @@ def ff(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["prep", "ff"])
+    ap.add_argument("stage", choices=["prep", "prep_dtu", "ff"])
     ap.add_argument("--in-r2", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--model", default="vggt1b")
     args = ap.parse_args()
-    prep(args) if args.stage == "prep" else ff(args)
+    {"prep": prep, "prep_dtu": prep_dtu, "ff": ff}[args.stage](args)
 
 
 if __name__ == "__main__":
