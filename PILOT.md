@@ -281,3 +281,24 @@ B(model) = the **best** of {`cls`, `effv2`, `cls+prior0`, `effv2+prior0`, `cls10
 
 Reported, not decisive: the same Δ on ETH3D and Mip-NeRF 360 against the same baseline set; Δ per condition;
 AUC@30; `z4map[effv2]`; G3T and `ffroll` orientation accuracy.
+
+## 8. Round 3 result (jobs 1056838 -> 1061439 -> 1062426, 2026-12-15; `pilot/results/tables_r3.md`, `summary_r3.json`)
+
+**Pre-registered T&T verdict: INCONCLUSIVE (no headroom).** On Tanks and Temples the best baseline equals the oracle
+for all 4 models (B = `cls+prior0`: 0.818 / 0.792 / 0.836 / 0.617 AUC@10 for VGGT-1B / π³ / VGGT-Ω / DA3-L), so Δ = 0
+everywhere and T&T cannot separate methods: the orientation classifier alone is right on 99.7% of T&T photos
+(`cls+prior0` 100%, all 72 set-conditions exact).
+
+Reported (not decisive):
+- ETH3D (development): Δ(z4map − best non-TTA baseline) = +0.029 [+0.016, +0.043] VGGT-1B, +0.044 [+0.027, +0.062] π³,
+  +0.034 [+0.021, +0.049] DA3-L, −0.002 [−0.005, −0.000] VGGT-Ω (best baseline there: `ffroll`). Mip-NeRF 360: Δ = 0.
+- **`ffroll@vggtomega` (camera roll read off VGGT-Ω's own predicted rotations) is exactly right on every photo of all
+  three datasets** (orientation accuracy 1.000, 0 false flips, 263 set-conditions exact), including ETH3D where
+  `z4map` reaches 0.995. Applying VGGT-Ω's roll as a preprocessing step for any other model would therefore match the
+  oracle. This baseline was not in the pre-registered set B for the other models (B used each model's own roll), but
+  it is a trivial prior-work-style alternative that the method does not beat: z4map's gains exist only for models
+  weaker than VGGT-Ω at reading roll, and only on ETH3D-like data.
+- G3T (gravity head) 0.917-0.957 orientation accuracy; IMC-2024 MST heuristic 0.59-0.89; TTA flips 2-41% of upright photos.
+
+Implication: on these benchmarks the problem is solved by the strongest feed-forward model's own pose output; Z4-Sync
+has no measurable headroom on held-out data. To be discussed with the user before any further round.
