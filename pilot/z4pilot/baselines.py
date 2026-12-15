@@ -83,8 +83,11 @@ def _max_spanning_tree(n: int, T: np.ndarray, min_inliers: int = 20):
 
 
 def _propagate(n: int, tree, root: int, o: np.ndarray, comp: list[int]):
+    members = set(comp)
     nbr = {i: [] for i in comp}
     for i, j, r, _ in tree:
+        if i not in members:  # edge of another component
+            continue
         nbr[i].append((j, r, +1))
         nbr[j].append((i, r, -1))
     o[root] = 0

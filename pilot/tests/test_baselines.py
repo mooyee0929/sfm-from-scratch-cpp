@@ -53,6 +53,20 @@ def test_imc_mst_isolated_photo_kept():
     assert est[0] == 0
 
 
+def test_imc_mst_two_components():
+    rng = np.random.default_rng(4)
+    o = rng.integers(0, 4, 12)
+    cut = {(i, j) for i in range(6) for j in range(6, 12)}
+    T = _table(o, rng, missing=cut)
+    est = baselines.imc_mst(T)
+    for comp in (range(6), range(6, 12)):
+        rel = (est[list(comp)] - o[list(comp)]) % 4
+        assert len(set(rel.tolist())) == 1
+    lp = np.full((12, 4), np.log(0.1))
+    lp[np.arange(12), o] = np.log(0.7)
+    assert np.array_equal(baselines.imc_mst(T, lp), o)
+
+
 def test_cls10():
     lp = np.log(np.full((12, 4), 0.1))
     lp[:, 0] = 0.0
