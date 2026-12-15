@@ -4,6 +4,10 @@ Branch `pilot/z4sync` (worktree of `sfm-from-scratch-cpp`, forked from `dev/impr
 Goal: a go/kill decision for the method paper candidate "Z₄-Sync" (roadmap report
 `3D 備案研究題目與方法.md`, 第 5 名; research note T3). This is not a paper.
 
+**Status (2026-12-15): STOPPED.** The user decided to stop after the DTU roll check (section 10):
+simple per-image baselines recover essentially all of the pose loss on all four datasets, so there
+is no room for a method paper.
+
 ## 1. Hypothesis
 
 Rotated photos (multiples of 90°, EXIF missing or wrong) hurt feed-forward multi-view models
