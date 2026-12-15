@@ -16,7 +16,7 @@ import cv2
 import numpy as np
 import torch
 
-LIGHTGLUE = Path.home() / "sfm-from-scratch-cpp/third_party/LightGlue"  # read-only import
+LIGHTGLUE = Path.home() / "feedforward-3d-zoom/third_party/LightGlue"  # read-only import
 sys.path.insert(0, str(LIGHTGLUE))
 
 LONG_SIDE = 1024

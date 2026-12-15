@@ -16,7 +16,7 @@ import numpy as np
 from . import colmap_bin, eth3d
 
 ETH3D_ROOT = Path("/scratch/cse584f26_class_root/cse584f26_class/fsyang/eth3d")
-M360_ROOT = Path.home() / "gaussian-splatting-from-scratch/data/360_v2"
+M360_ROOT = Path.home() / "data/360_v2"
 ETH3D_SCENES = ["courtyard", "delivery_area", "electro", "facade", "kicker", "meadow", "office", "pipes",
                 "playground", "relief", "relief_2", "terrace", "terrains"]
 M360_SCENES = ["bicycle", "bonsai", "counter", "garden", "kitchen", "room", "stump"]
