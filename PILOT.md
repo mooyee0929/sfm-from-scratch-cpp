@@ -324,3 +324,15 @@ Decision (orientation accuracy OA over all photos of all 180 set-conditions):
   where Z4-Sync can matter; a Round 4 is pre-registered on other weak-gravity data (not DTU) before any run.
 - otherwise -> **LEAN-STOP**: discussed with the user.
 Reported: AUC@10 per method and condition for VGGT-Ω; OA / false flips / fix rate of every method.
+
+## 10. DTU roll check result (job 1070807, 2026-12-15; `pilot/results/dtu_roll.md`, `dtu_roll.json`)
+
+45 DTU sets (15 scans x 3), `vggtomega`. Orientation accuracy: `ffroll` 0.967, `z4map` 0.977,
+`effv2+prior0` 0.992, `cls+prior0` 0.990, oracle 1.000.
+
+**Pre-registered verdict: LEAN-STOP.** The model's own roll is not perfect on DTU (0.967 < 0.97), but
+`z4map` beats it by only +0.010 (threshold +0.02), and a plain classifier with the upright prior is
+better than `z4map`. Pose quality has no headroom: AUC@10 is 0.859 with no correction, 0.894-0.896 for
+every correction method, and 0.896 for the oracle. Together with Round 3 (section 8), a trivial
+baseline recovers essentially all of the pose loss on every dataset tested, so Z4-Sync has no room for
+a method contribution.
