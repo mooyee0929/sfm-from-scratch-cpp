@@ -20,6 +20,8 @@ M360_ROOT = Path.home() / "data/360_v2"
 ETH3D_SCENES = ["courtyard", "delivery_area", "electro", "facade", "kicker", "meadow", "office", "pipes",
                 "playground", "relief", "relief_2", "terrace", "terrains"]
 M360_SCENES = ["bicycle", "bonsai", "counter", "garden", "kitchen", "room", "stump"]
+TNT_ROOT = Path("/scratch/cse584f26_class_root/cse584f26_class/fsyang/tnt/TNT_GOF/TrainingSet")
+TNT_SCENES = ["Barn", "Caterpillar", "Courthouse", "Ignatius", "Meetingroom", "Truck"]
 
 RZ1 = np.array([[0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
 
@@ -44,6 +46,9 @@ def load_scene(dataset: str, name: str) -> Scene:
     if dataset == "eth3d":
         cams, frames, _ = eth3d.load_scene(ETH3D_ROOT / name)
         img_dir = ETH3D_ROOT / name / "images" / "dslr_images_undistorted"
+    elif dataset == "tnt":
+        frames = colmap_bin.read_images_bin(TNT_ROOT / name / "sparse" / "0" / "images.bin")
+        img_dir = TNT_ROOT / name / "images"
     else:
         frames = colmap_bin.read_images_bin(M360_ROOT / name / "sparse" / "0" / "images.bin")
         img_dir = M360_ROOT / name / "images_4"
